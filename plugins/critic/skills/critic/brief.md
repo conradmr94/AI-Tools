@@ -14,7 +14,7 @@ Ask these questions. Each comes from a failure seen in real projects.
 6. **Waiting gates.** Does any done-when need time to pass, such as a day on schedule or a week of use? That is monitoring, not a gate.
 7. **The human in the loop.** Does the plan stop for the user where an agent could decide, verify or relay? The user should be needed only for a listed decision, a check that still fails after a set number of fix rounds, or an action with outside effects (installing, pushing, sending, spending past a set budget).
 8. **Process versus risk.** Are specs, test suites, logs or reviews heavier than what a mistake here would cost?
-9. **Principles and safety.** Does anything conflict with the project's stated principles or standing rules, such as what may be committed, which tools to build on, or how much to constrain the model? Could an agent run somewhere it can change a real repository, credentials or an outside system?
+9. **Principles and safety.** Does anything conflict with the project's stated principles or standing rules, such as what may be committed, which tools to build on, how much to constrain the model, or who may change a file (a file's own header or the project's rules may say only the owner changes it)? Could an agent run somewhere it can change a real repository, credentials or an outside system?
 10. **Cost.** What will it spend in money and time, and is that proportionate to what it decides?
 
 Report:
