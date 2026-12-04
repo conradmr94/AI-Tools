@@ -35,6 +35,7 @@ Never give it your reasoning, the conversation, or what you think is wrong with 
 
 - **Approve:** go ahead.
 - **Cut or redirect:** apply every finding you agree with. For a finding you disagree with, write one line on why. Do not argue past one round: findings you still disagree with go to the user as a short list, each with the critic's point and yours, and you wait only on those.
+- **A goal or measure the user set:** never change it, even when you agree with the critic. Put the finding on the user's list with both points.
 - Tell the user in one line what the critic changed. Do not stop for their approval of cuts you applied.
 
 ## 4. Keep it learning

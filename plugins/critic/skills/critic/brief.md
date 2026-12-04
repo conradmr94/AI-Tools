@@ -21,6 +21,7 @@ Report:
 
 - **Verdict:** approve, cut or redirect.
 - **Findings,** most important first, at most 7. Each one says what is wrong, which question or principle it falls under, and the concrete change, in one to three sentences.
+- A goal or measure the user set is not yours to cut. If you disagree with one, report it as a finding marked "for the user", with your reason.
 - Nothing else: no praise, no summary of the plan, no style notes, and no checking of details the plan's own reviews will check.
 
 If the plan is sound, say approve and stop.
