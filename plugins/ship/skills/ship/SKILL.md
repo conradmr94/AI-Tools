@@ -74,7 +74,7 @@ Keep it short: a reviewer should get the change from it in a minute. Start from 
 - **Why** — the reason, from the spec, its task or the commit messages. One or two sentences.
 - **Tests** — the commands you ran in the ready checks and their results. With a spec, list every spec test id with its sentence shortened and its result (`- **T1** third call in a second is refused: pass`). Then the spec's "Not covered" items, as what the reviewer should check by hand. Without a spec, name the project's test command and its result.
 - **Deviations** — the spec's Deviations section, one line each, plus any changed file the spec's `Touches:` does not cover. Leave out without a spec.
-- **Commits** — one line per commit since the base, oldest first: short hash, subject, and what it changed and why in one sentence. For a sprint task, link the task's entries in the sprint log instead, since they already say this.
+- **Commits** — one line per commit since the base, oldest first: short hash, subject, and what it changed and why in one sentence.
 - **Merging** — when the base is a parent branch, that this PR is stacked on it (with the parent's PR number if known) and that the parent merges first. Then any open PRs that change the same files (`gh pr list --json number,title,files`), so the reviewer expects the conflict. Leave the section out when neither applies or `gh` cannot tell.
 
 Never add AI attribution: no "Generated with Claude Code" line, no `Co-Authored-By` trailer for an AI, no mention of which agent wrote it. The user's own rules about PR descriptions come first.
