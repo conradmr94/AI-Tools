@@ -6,12 +6,7 @@ One sentence: what is true when this sprint closes that was not true when it ope
 
 ## Dates
 
-- Opened: YYYY-MM-DD. Target close: YYYY-MM-DD (optional).
-- YYYY-MM-DD: a fixed external date the work moves toward, with its source link.
-
-## Context
-
-The facts the tasks rest on, each with a link, commit hash or date: what the previous sprint closed, and what the user approved since. Optional.
+- Opened: YYYY-MM-DD. Target close: YYYY-MM-DD (only if the user gives one).
 
 <!-- Number each track in dependency order: a task's id is higher than the ids of the tasks it depends on. Sub-tasks found mid-sprint are indented under their parent as E1.1, E1.2. Delete this comment. -->
 

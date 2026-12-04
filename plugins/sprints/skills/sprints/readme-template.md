@@ -2,7 +2,9 @@
 
 # Sprints
 
-A sprint is a work period that opens and closes when the team chooses; it is not a fixed week. Each sprint file holds the tasks the project wants done in that period, grouped into two tracks: business (customer discovery, pilot engagement, evidence) and engineering (shipping code and documentation). Each track splits into tasks that must be done and stretch goals. There is one file per sprint, named by the date it opens: `SPRINT-YYYY-MM-DD.md`, with a change log beside it, `SPRINT-YYYY-MM-DD-LOG.md`. The open sprint is the newest file whose retrospective is not yet filled in.
+A sprint is a work period that opens and closes when the team chooses; it is not a fixed week. Each sprint file holds the tasks the project wants done in that period, grouped into two tracks: business (customer discovery, pilot engagement, evidence) and engineering (shipping code and documentation). Each track splits into tasks that must be done and stretch goals. There is one file per sprint, named by the date it opens: `SPRINT-YYYY-MM-DD.md`. There is no separate change log: commit messages and pull request descriptions record what changed and why. The open sprint is the newest file whose retrospective is not yet filled in.
+
+Process is proportional to risk: only tasks that define or change an interface other work builds on (a schema, a storage format, a shared module's API, a migration) get a spec. Everything else is done directly and checked by a fresh agent that did not write it before it merges.
 
 Sprint files are planning records and decide nothing. Product and architecture decisions stay in the owning documents: the plan or design documents, the specifications and the approved designs. A sprint task links to the record that owns its outcome, and closing the task does not change that record's status by itself.
 
@@ -13,14 +15,13 @@ Every sprint file has the same sections, in this order.
 | Section | Contents |
 | --- | --- |
 | Goal | One sentence: what is true when the sprint closes that was not true when it opened. |
-| Dates | The opening date, an optional target close date, the fixed external dates the work moves toward, and the actual close date once the sprint closes. |
-| Context | The facts the tasks rest on, with links to where they were established. Optional. |
+| Dates | The opening date, a target close date only if one is set, and the actual close date once the sprint closes. |
 | Business track | `Must` and `Stretch` task lists. |
 | Engineering track | `Must` and `Stretch` task lists. |
 | Parallel plan | Which engineering tasks can run at the same time in separate agents, grouped into waves with a merge order, plus the tasks that must run serially or are blocked. |
 | Decisions needed | Choices only the owner can make that block a task, with the options and a recommendation. Resolved entries stay, marked resolved. |
 | Carry-over | Unfinished tasks from the previous sprint, mapped to their ids here, with why. |
-| Retrospective | Filled in when the sprint closes: what shipped, what slipped, what changed mid-sprint, a small process table (slices, largest slice, deviations and tests changed per task with a spec), and what changes next time. |
+| Retrospective | Filled in when the sprint closes: what shipped, what slipped, what changed mid-sprint, and what changes next time. |
 
 ## Task format
 
@@ -42,21 +43,11 @@ Progress is appended to the task's own bullet as dated notes, and the plan text 
 - **Strikethrough.** A done task is wrapped in `~~ ~~` from its id up to the `Done` note, which stays outside so the outcome is readable, for example `- [x] ~~**E1** (Agent) Task. Done when: outcome.~~ Done YYYY-MM-DD as <gap id>: …`. A task that is not done is never struck through, and a parent is struck only when the parent itself is done.
 - `Not done: …, carried in <where>.` names any remainder and the place it now lives.
 
-## Change log
-
-`SPRINT-YYYY-MM-DD-LOG.md` records what changed in the code and why, so the plan file stays a plan. It has three sections, in this order:
-
-- **Snapshot:** a table of each engineering task's current state and where it lives (branch, head commit, PR), rewritten in place.
-- **Files changed:** an index of every file the sprint's commits touched, sorted by path, with the ids of the tasks that touched it and one sentence on what the sprint's work does in that file now. Paths are built from git.
-- **Entries:** newest first, one per commit or small group of commits: `### HH:MM · E4 · c70e0c2c · headline` (with the slice, `E4 S2`, when the task has a spec), then a `What:` line, a `Why:` line and a `Files:` list giving, for each file the commit touched, what changed there and why. HH:MM is the commit time from `git log`, never an estimate.
-
-The log is updated after each commit for a sprint task. Decisions and progress notes belong in the sprint file, not the log. Agents in a parallel wave report their entries rather than editing the log.
-
 ## Parallel plan
 
 - **Two tasks share a wave only if** neither depends on the other, their `Touches:` do not overlap (shared lockfiles, migrations, schema, generated files, config and document rows count as overlap), and neither's done-when needs the other's output.
 - **Waves.** Wave 1 starts together. Later waves start after the earlier wave has merged. Each wave states its merge order. Tasks that cannot share a wave are listed as `Serial` with the reason, and tasks waiting on a decision as `Blocked`.
-- **One agent per task, one worktree per agent.** An agent stays inside its task's `Touches:` and does not edit the sprint file. It reports its `Done` note and log entries, and whoever merges the wave ticks the box and updates the log.
+- **One agent per task, one worktree per agent.** An agent stays inside its task's `Touches:` and does not edit the sprint file. It reports its `Done` note, and whoever merges the wave ticks the box.
 - **The plan is a schedule, not a history.** Edit it in place as tasks finish or are added.
 
 ## Decisions
