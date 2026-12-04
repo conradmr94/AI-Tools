@@ -1,6 +1,6 @@
 {
   "name": "sprints",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Sprint planning records in docs/sprints/ — open and close ad hoc sprints, track tasks with a dated status trail, plan which engineering tasks can run in parallel, record decisions and write retrospectives.",
   "author": {
     "name": "matt"
