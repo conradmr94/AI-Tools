@@ -16,7 +16,7 @@
       "name": "sprints",
       "description": "Sprint planning records in docs/sprints/ — open and close ad hoc sprints, track tasks with a dated status trail, plan which engineering tasks can run in parallel, record decisions and write retrospectives.",
       "source": "./plugins/sprints",
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     {
       "name": "spec",
@@ -41,6 +41,12 @@
       "description": "Gets a code change reviewed by a separate agent on this computer: you pick Claude, Codex or Kiro, it runs read-only, and each finding is checked against the code and reported as confirmed or disputed.",
       "source": "./plugins/cross-review",
       "version": "1.1.0"
+    },
+    {
+      "name": "critic",
+      "description": "Has a fresh subagent judge whether a plan is the right work before it goes ahead: goal size, necessity, whether the measure can detect the change, premature generalization, waiting gates, needless stops for the user, process versus risk, principles and cost.",
+      "source": "./plugins/critic",
+      "version": "1.0.0"
     }
   ]
 }

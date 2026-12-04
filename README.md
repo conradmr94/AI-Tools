@@ -12,6 +12,7 @@ My personal grab bag of [Claude Code](https://claude.com/claude-code), [Codex](h
 | [`explain-diff`](plugins/explain-diff/skills/explain-diff/SKILL.md) | A short guided read of a code change, in chat: what it does, the lines worth reading in order, what to skim, how it compares with its spec, and the decisions in it nobody asked for. For understanding a change without reading the whole diff cold. Writes no files. |
 | [`ship`](plugins/ship/skills/ship/SKILL.md) | Takes a finished branch to an open pull request: checks it's ready (feature branch, clean tree, spec slices ticked, tests passing), writes the PR description from the spec and commits, pushes and opens the PR. Never merges or force-pushes; if something isn't ready, it says what and stops. |
 | [`cross-review`](plugins/cross-review/skills/cross-review/SKILL.md) | Gets a change reviewed by a separate agent on your computer. You pick Claude, Codex or Kiro, it runs headless and read-only, and each finding is checked against the code and reported in chat as confirmed or disputed. Fixes nothing unless you ask. Sends the code to whichever provider you pick. |
+| [`critic`](plugins/critic/skills/critic/SKILL.md) | Before a plan goes ahead (a sprint, a spec, a paid eval run), a fresh subagent with the project's context but not the author's reasoning judges whether it's the right work: is the goal too big, does it need every task, can the measure actually detect the change, is anything generalized before its second use, does anything wait on time passing or stop for you needlessly. Applies the cuts and brings you only the disagreements. |
 
 More to come as I need them.
 
@@ -29,6 +30,7 @@ claude plugin install spec@ai-tools
 claude plugin install explain-diff@ai-tools
 claude plugin install ship@ai-tools
 claude plugin install cross-review@ai-tools
+claude plugin install critic@ai-tools
 ```
 
 **Codex**
@@ -41,6 +43,7 @@ codex plugin add spec@ai-tools
 codex plugin add explain-diff@ai-tools
 codex plugin add ship@ai-tools
 codex plugin add cross-review@ai-tools
+codex plugin add critic@ai-tools
 ```
 
 **Kiro**
@@ -56,6 +59,7 @@ ln -s ~/AI-Tools/plugins/spec/skills/spec ~/.kiro/skills/spec
 ln -s ~/AI-Tools/plugins/explain-diff/skills/explain-diff ~/.kiro/skills/explain-diff
 ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.kiro/skills/ship
 ln -s ~/AI-Tools/plugins/cross-review/skills/cross-review ~/.kiro/skills/cross-review
+ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.kiro/skills/critic
 ```
 
 To update them all, run `git -C ~/AI-Tools pull`. Custom Kiro agents load no skills unless they list them in `resources`, for example `skill://~/.kiro/skills/*/SKILL.md`.
