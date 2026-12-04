@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Short task specs in docs/specs/ that fix what a code change will do, how it is proven (tests written and approved before any implementation), and the small commits it lands in, so the user can follow every change. Use when the user asks to spec, scope or plan a change or task, says "write a spec", or picks up a sprint engineering task. Also use without being asked - before starting a change likely to need more than one small commit, offer to write a spec first; while working from an approved spec, follow its slices, keep its tests fixed, tick each slice with its commit and record deviations in it.
+description: Short task specs in docs/specs/ that fix what a code change will do, how it is proven (tests written and approved before any implementation), and the small commits it lands in, so the user can follow every change. Use when the user asks to spec, scope or plan a change or task, or says "write a spec". Also use without being asked - before a change that defines or changes an interface other work builds on, offer to write a spec first, and for any other change, skip the spec and have a fresh agent check the work before it merges; while working from an approved spec, follow its slices, keep its tests fixed, tick each slice with its commit and record deviations in it.
 ---
 
 # Spec
@@ -13,8 +13,10 @@ A spec covers one task and one branch. It decides only how that task is built. P
 
 ## When a spec is needed
 
-- **Write one** when the change is likely to need more than one slice (see "Slices"), touches more than a few files, adds or changes an interface, or comes from a sprint engineering task. If the user has not asked, offer it in one line and wait.
-- **Skip the file** for a small change (one slice, no interface change): state the tests in chat in the same Given/when/then form, write them first, show them, then make the change. Tests first still applies.
+Process is proportional to risk. A spec costs the user an approval stop, so it is only worth it where a mistake spreads.
+
+- **Write one** only when the change defines or changes an interface that other tasks or code build on: a schema or record format, a storage layout, a shared module's API, a migration, a public route. Also when the user asks for one. If the user has not asked, offer it in one line and wait.
+- **Skip it for everything else,** including most sprint tasks: setup, docs, self-contained features, code with a single consumer. Do the work directly, with tests written first wherever there is behavior to test, and do not stop for approval. Before merging, have the change checked by a fresh agent that did not write it (the cross-review skill, if installed, or a new subagent given only the task and the diff). Report the result and any findings that changed the work.
 - **Never** let a spec block urgent work the user wants done now. If they say to skip it, skip it.
 
 ## Writing the spec
@@ -46,7 +48,7 @@ If the user later changes a test, update the test's sentence in the spec in the 
 - Name each slice by its outcome: `S2 Requester-only answer route`. Commit subjects follow the project's conventions; keep them short.
 - After each slice, run the spec's tests and the project's existing tests for the area, then tick the slice in place in the Slices list with its commit and the test states: ``- [x] **S2 …** — … Landed in `abc1234`; T1, T2 green, T3 still red as expected.`` The Slices list is the only record in the spec of what landed where; there is no separate progress section. A commit's hash is only known once it exists, so tick each slice in the next slice's commit, and the last one in the finishing commit. Then go on to the next slice without waiting, unless the user asked to step through slice by slice.
 - If a slice will go over budget, split it in the Slices list before writing it, and tell the user in one line.
-- What each commit changed, file by file, and why is not recorded in the spec. It goes in the sprint log when the task is a sprint task, and in the pull request description otherwise.
+- What each commit changed, file by file, and why is not recorded in the spec. It goes in the commit messages and the pull request description.
 - Do not push a branch whose spec tests are still red unless the project's test framework has a strict expected-failure marker (such as `pytest.mark.xfail(strict=True)` or `test.failing`) on them, removed in the slice that turns each test green. Pushing feature branches is otherwise fine where the user allows it.
 
 ## The tests are the standard
@@ -93,12 +95,12 @@ When the project has `docs/sprints/` and the spec is for one of its tasks, each 
 | Exact files and interfaces | the spec | the task keeps a directory-level `Touches:` for wave planning |
 | What "done" means | the spec's tests | the task's done-when reads `Spec done: [SPEC-…](../specs/SPEC-….md).` |
 | Which slice landed in which commit | the spec's Slices list | — |
-| What each commit changed, file by file, and why | the sprint log | the log entry names the slice instead of restating the plan |
+| What each commit changed, file by file, and why | commit messages and the pull request description | the commit subject names the slice instead of restating the plan |
 | Questions about how this task is built | the spec's Open questions | goes to the sprint's Decisions only if it blocks another task |
 
 - When the spec is approved, rewrite the task's done-when to the `Spec done:` link and narrow its `Touches:` to the directories and shared resources the spec's Scope names. Do not copy the file list.
 - If the work later reaches a directory or shared resource the task's `Touches:` does not name, update `Touches:` in the same edit as the spec's Scope and re-check the task's wave in the sprint's Parallel plan. A new file inside a directory already named needs no sprint edit.
-- **Parallel waves:** before a wave starts, write the spec for every task in it and get them all approved in one sitting with the user. Each agent in the wave then gets its task and its approved spec, reports its S1 tests to the coordinating session and carries on, and edits only its own spec file, which no other agent touches.
+- **Parallel waves:** before a wave starts, write the spec for every task in it that needs one and get them all approved in one sitting with the user. Tasks without a spec start straight away. Each agent in the wave then gets its task and its approved spec, reports its S1 tests to the coordinating session and carries on, and edits only its own spec file, which no other agent touches.
 
 ## Using specs during normal work (do this without being asked)
 
