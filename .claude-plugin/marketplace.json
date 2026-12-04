@@ -46,7 +46,7 @@
       "name": "critic",
       "description": "Has a fresh subagent judge whether a plan is the right work before it goes ahead: goal size, necessity, whether the measure can detect the change, premature generalization, waiting gates, needless stops for the user, process versus risk, principles and cost.",
       "source": "./plugins/critic",
-      "version": "1.1.0"
+      "version": "1.2.0"
     }
   ]
 }
