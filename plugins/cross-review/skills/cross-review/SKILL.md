@@ -55,7 +55,7 @@ For Kiro, end the first line `It follows this prompt.` instead of `It is on stan
 
 When the commands include `git status --short`, add: `Files marked ?? are new: read them.`
 
-When the review covers a whole branch and a `SPEC-*.md` in `docs/specs/` (or `docs/specs/tasks/`) names that branch on its `Branch:` line, add: `The spec for this change is <path>. Also report where the change does not do what the spec says.` Leave the spec out for a commit, a range or a slice: it describes more than they do, so the reviewer would report false gaps.
+When the review covers a whole branch and a plan task names that branch on its `Branch:` (see the plan skill), or in older projects a `SPEC-*.md` in `docs/specs/` (or `docs/specs/tasks/`) names it on its `Branch:` line, add: `The spec for this change is <path>. Also report where the change does not do what the spec says.` Leave the spec out for a commit, a range or a slice: it describes more than they do, so the reviewer would report false gaps.
 
 Note `HEAD`, `git status --short` and the hash of `git diff HEAD | shasum`. Then, from the repo root, write the diff to a temp file and build the export with `scripts/export-tree.sh` in this skill's directory. Pass `--worktree` when the change includes uncommitted or untracked work, otherwise the target revision. Never build the export by hand.
 

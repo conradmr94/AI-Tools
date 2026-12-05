@@ -1,0 +1,20 @@
+{
+  "name": "plan",
+  "version": "1.0.0",
+  "description": "Plans the user approves once: a goal and how it is measured, the smallest tasks that reach it, with interfaces and tests-first for anything other work builds on, the decisions only the user can make, and a retrospective at close.",
+  "author": {
+    "name": "matt"
+  },
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Plan",
+    "shortDescription": "Plans with a measured goal, small tasks and tests first",
+    "developerName": "matt",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Plan this work",
+      "Open a plan",
+      "Which tasks can run in parallel?"
+    ]
+  }
+}

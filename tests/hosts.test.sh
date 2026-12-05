@@ -58,8 +58,8 @@ readme_adding_step() {
 }
 
 skills_name_kiro_files() {
-    grep -q 'AGENTS.md` for Codex and Kiro' "$root/plugins/sprints/skills/sprints/SKILL.md" ||
-        fail "sprints does not say Kiro uses AGENTS.md"
+    grep -q 'AGENTS.md` for Codex and Kiro' "$root/plugins/plan/skills/plan/SKILL.md" ||
+        fail "plan does not say Kiro uses AGENTS.md"
     grep -q '~/.kiro/steering/' "$root/plugins/ship/skills/ship/SKILL.md" ||
         fail "ship does not name ~/.kiro/steering/"
 }

@@ -63,7 +63,7 @@ The noise, grouped, one line per group, with enough to trust it is noise: `requi
 
 ### Against the spec
 
-Only when the change has a spec: a `SPEC-*.md` in `docs/specs/` (or `docs/specs/tasks/`) whose `Branch:` line names the branch being explained, or the spec an `S<n>` target came from. Read the spec at the target revision, then report:
+Only when the change has a spec: a plan task whose `Branch:` names the branch being explained (see the plan skill; its Tests, `Run:`, Touches, Interfaces and Deviations play the parts named below), or in older projects a `SPEC-*.md` in `docs/specs/` (or `docs/specs/tasks/`) whose `Branch:` line names it, or the spec an `S<n>` target came from. Read the spec at the target revision, then report:
 
 - **Tests:** run the spec's `Run:` command once, unless the user said not to, and give each spec test id with `pass`, `fail` or `not run`, matched by the test name the spec gives it. If the command fails to start, mark them all `not run` and say why in one line. Do not fix failing tests or code; report them.
 - **Outside the scope:** every changed file that the spec's `Touches:` does not cover (a directory covers what is inside it), and any changed file its `Does not touch:` names.

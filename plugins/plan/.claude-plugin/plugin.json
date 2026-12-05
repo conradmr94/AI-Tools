@@ -1,0 +1,8 @@
+{
+  "name": "plan",
+  "version": "1.0.0",
+  "description": "Plans the user approves once: a goal and how it is measured, the smallest tasks that reach it, with interfaces and tests-first for anything other work builds on, the decisions only the user can make, and a retrospective at close.",
+  "author": {
+    "name": "matt"
+  }
+}

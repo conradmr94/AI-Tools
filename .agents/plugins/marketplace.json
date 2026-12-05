@@ -17,28 +17,16 @@
       "category": "Developer Tools"
     },
     {
-      "name": "sprints",
+      "name": "plan",
       "source": {
         "source": "local",
-        "path": "./plugins/sprints"
+        "path": "./plugins/plan"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
-    },
-    {
-      "name": "spec",
-      "source": {
-        "source": "local",
-        "path": "./plugins/spec"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools"
     },
     {
       "name": "explain-diff",

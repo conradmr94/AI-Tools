@@ -1,6 +1,6 @@
 ---
 name: critic
-description: Before a plan goes ahead, have someone without the author's reasoning judge whether it is the right work, done in the smallest way, measured by something that can detect the change. Use without being asked when a sprint or work plan is opened (before showing it to the user), when a spec is ready for approval, and before an eval or test run that spends real money; and when the user asks for a critique of a plan. It judges plans, not finished work.
+description: Before a plan goes ahead, have someone without the author's reasoning judge whether it is the right work, done in the smallest way, measured by something that can detect the change. Use without being asked when a plan is written (before showing it to the user) and before an eval or test run that spends real money; and when the user asks for a critique of a plan. It judges plans, not finished work.
 ---
 
 # Critic
