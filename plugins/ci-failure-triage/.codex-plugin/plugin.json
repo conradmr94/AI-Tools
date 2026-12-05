@@ -1,0 +1,19 @@
+{
+  "name": "ci-failure-triage",
+  "version": "1.0.0",
+  "description": "Finds why a CI run failed, stalled or ran slowly from its own logs, fixes the cause at the source and checks it the way the failing step runs, and gives a rerun verdict with the reason. Never reruns blindly or weakens a check to get to green.",
+  "author": {
+    "name": "matt"
+  },
+  "skills": "./skills",
+  "interface": {
+    "displayName": "CI Failure Triage",
+    "shortDescription": "Root cause, fix and rerun verdict for a failed CI run",
+    "developerName": "matt",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Why did this CI run fail?",
+      "This job is still queued, what's the holdup?"
+    ]
+  }
+}
