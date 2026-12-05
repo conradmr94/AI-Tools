@@ -4,7 +4,7 @@
 
 One sentence: what is true when this plan closes that was not true when it opened, and how that is measured.
 
-- Opened: YYYY-MM-DD. Budget: $N total for agents and paid runs.
+- Opened: YYYY-MM-DD.
 
 ## Tasks
 
