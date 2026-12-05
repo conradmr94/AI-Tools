@@ -11,6 +11,7 @@ My personal grab bag of [Claude Code](https://claude.com/claude-code), [Codex](h
 | [`ship`](plugins/ship/skills/ship/SKILL.md) | Takes a finished branch to an open pull request: checks it's ready (feature branch, clean tree, its plan task done, tests passing), writes the PR description from the plan task and commits, pushes and opens the PR. Never merges or force-pushes; if something isn't ready, it says what and stops. |
 | [`review`](plugins/review/skills/review/SKILL.md) | Has someone other than the author check a change: against its done-when when it has one, otherwise as an open review for bugs. The reviewer is a fresh subagent, the harness's own review, or Claude, Codex or Kiro run headless and read-only in a clean copy of the repo. Each finding is checked against the code and reported as confirmed or disputed. Fixes nothing. |
 | [`critic`](plugins/critic/skills/critic/SKILL.md) | Before a plan goes ahead (a new plan, a paid eval run), a fresh subagent with the project's context but not the author's reasoning judges whether it's the right work: is the goal too big, does it need every task, can the measure actually detect the change, is anything generalized before its second use, does anything wait on time passing or stop for you needlessly. Applies the cuts and brings you only the disagreements. |
+| [`ci-failure-triage`](plugins/ci-failure-triage/skills/ci-failure-triage/SKILL.md) | Hand it a failed, stuck or slow CI run (often just the link): it names the root cause from the run's own logs, fixes it at the source and checks the fix the way the failing step runs, and ends with a rerun verdict and the reason. Never reruns blindly, weakens a check to get to green, or watches the next run unless asked. |
 
 More to come as I need them.
 
@@ -27,6 +28,7 @@ claude plugin install explain-diff@ai-tools
 claude plugin install ship@ai-tools
 claude plugin install review@ai-tools
 claude plugin install critic@ai-tools
+claude plugin install ci-failure-triage@ai-tools
 ```
 
 **Codex**
@@ -38,6 +40,7 @@ codex plugin add explain-diff@ai-tools
 codex plugin add ship@ai-tools
 codex plugin add review@ai-tools
 codex plugin add critic@ai-tools
+codex plugin add ci-failure-triage@ai-tools
 ```
 
 **Kiro**
@@ -52,6 +55,7 @@ ln -s ~/AI-Tools/plugins/explain-diff/skills/explain-diff ~/.kiro/skills/explain
 ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.kiro/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.kiro/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.kiro/skills/critic
+ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.kiro/skills/ci-failure-triage
 ```
 
 To update them all, run `git -C ~/AI-Tools pull`. Custom Kiro agents load no skills unless they list them in `resources`, for example `skill://~/.kiro/skills/*/SKILL.md`.
