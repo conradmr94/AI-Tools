@@ -1,7 +1,7 @@
 {
   "name": "ship",
-  "version": "1.0.5",
-  "description": "Takes a finished feature branch to an open pull request: checks it is ready, writes the PR description from the spec and commits, pushes the branch and opens the PR. Never merges or force-pushes.",
+  "version": "2.0.0",
+  "description": "Takes a finished feature branch to an open pull request: checks it is ready, writes the PR description from the plan task and commits, pushes the branch and opens the PR. Never merges or force-pushes.",
   "author": {
     "name": "matt"
   },

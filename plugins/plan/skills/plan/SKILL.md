@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision. Also use without being asked - check the open plan before dev work, and update it as tasks finish.
+description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, and when the user approves a plan (carry it out to merge without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
 ---
 
 # Plan
@@ -27,6 +27,16 @@ The user approves the plan once. That covers its tasks, and the tests of any int
 - Ids follow dependency order. Work found mid-task that must come first is a sub-task (`E3.1`).
 - Progress is appended to the task as dated `Status` or `Done` notes; the plan text stays as written.
 - Tasks run in parallel only if neither depends on the other and the files they touch do not overlap. The Parallel plan groups them into waves.
+
+## Carrying out a plan
+
+The user's approval is the go-ahead for its agent-owned tasks: carry them out to merge without asking to start. Done means every ready task is implemented, reviewed by someone other than its author (the review skill), merged locally, and recorded in the plan, with a short report per task (review result, fix rounds, merge commit) and any stops.
+
+- One session coordinates: the one that got the approval. Use the harness's own subagents and worktrees; never start another session. A paid eval script the plan names is not a session.
+- Tasks that depend on each other or touch the same files run and merge in plan order. Everything else runs in parallel.
+- Stay within the plan's total budget. Never push. Never change a goal or measure the user set; put any disagreement in the report and keep working to it as written.
+- Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or spending past the budget. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
+- In a headless run, do not end your turn while subagents are still working.
 
 ## Decisions
 
