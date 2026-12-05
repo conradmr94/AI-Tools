@@ -15,7 +15,6 @@ To set up plans in a project, create the folder, open the first plan, and add on
 - Say how the goal is measured, and confirm the measure can detect the change. If none exists, building it is the first task. An eval of a component runs a control without it.
 - Every task is needed for the goal, in its smallest version. At most 5 must tasks and 2 open decisions; more means the goal is too big.
 - Done-whens can be checked when the work finishes. Anything that needs time to pass is monitoring, not a gate.
-- Set a total budget for agents and paid runs.
 - Before showing the plan to the user, run the critic skill on it if it is installed.
 
 The user approves the plan once. That covers its tasks, and the tests of any interface task.
@@ -34,8 +33,8 @@ The user's approval is the go-ahead for its agent-owned tasks: carry them out to
 
 - One session coordinates: the one that got the approval. Use the harness's own subagents and worktrees; never start another session. A paid eval script the plan names is not a session.
 - Tasks that depend on each other or touch the same files run and merge in plan order. Everything else runs in parallel.
-- Stay within the plan's total budget. Never push. Never change a goal or measure the user set; put any disagreement in the report and keep working to it as written.
-- Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or spending past the budget. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
+- Never push. Never change a goal or measure the user set; put any disagreement in the report and keep working to it as written.
+- Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 - In a headless run, do not end your turn while subagents are still working.
 
 ## Decisions
