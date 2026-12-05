@@ -2,42 +2,24 @@
 
 ## Goal
 
-One sentence: what is true when this sprint closes that was not true when it opened.
+One sentence: what is true when this sprint closes that was not true when it opened, and how that is measured.
 
-## Dates
+- Opened: YYYY-MM-DD. Budget: $N total for paid runs.
 
-- Opened: YYYY-MM-DD. Target close: YYYY-MM-DD (only if the user gives one).
-
-<!-- Number each track in dependency order: a task's id is higher than the ids of the tasks it depends on. Sub-tasks found mid-sprint are indented under their parent as E1.1, E1.2. Delete this comment. -->
-
-## Business track
+## Tasks
 
 ### Must
 
-- [ ] **B1** (Owner) Task, linking its owning document. Done when: verifiable outcome.
+- [ ] **E1** (Agent) Task, linking the document that owns its outcome. Touches: `path/`. Done when: something another person could check.
 
 ### Stretch
 
-- [ ] **B2** (Owner) Task. Done when: verifiable outcome.
-
-## Engineering track
-
-### Must
-
-- [ ] **E1** (Agent) Task, linking its owning document and naming its gap or workstream id. Touches: `path/`, `docs/file.md`. Done when: verifiable outcome.
-- [ ] **E2** (Agent) Task. Touches: `other-path/`. Done when: verifiable outcome.
-- [ ] **E3** (Agent, Owner approves) Task. Blocked on D1. Touches: `path/`. Done when: verifiable outcome.
-
-### Stretch
-
-- [ ] **E4** (Agent) Task. Only after E1. Touches: `path/`. Done when: verifiable outcome.
+- [ ] **E2** (Agent) Task. Only after E1. Touches: `path/`. Done when: checkable outcome.
 
 ## Parallel plan
 
-- **Wave 1 (start together):** E1, E2. No dependencies between them; `Touches:` are disjoint. Merge order: E1, E2.
-- **Wave 2 (after wave 1 merges):** E4 (needs E1).
-- **Serial:** a task that changes a shared resource (lockfile, migration, schema) or whose footprint is unknown, with the reason.
-- **Blocked:** E3 on D1.
+- **Wave 1:** E1.
+- **Blocked:** tasks waiting on a decision, with its id.
 
 ## Decisions needed
 
@@ -45,7 +27,7 @@ One sentence: what is true when this sprint closes that was not true when it ope
 
 ## Carry-over
 
-- Unfinished tasks from the previous sprint, each mapped to its new id, with why. Or: None. This is the first sprint.
+Unfinished tasks from the previous sprint, with their new ids, or "None."
 
 ## Retrospective
 

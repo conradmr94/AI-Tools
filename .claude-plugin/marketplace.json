@@ -16,13 +16,13 @@
       "name": "sprints",
       "description": "Sprint planning records in docs/sprints/ — open and close ad hoc sprints, track tasks with a dated status trail, plan which engineering tasks can run in parallel, record decisions and write retrospectives.",
       "source": "./plugins/sprints",
-      "version": "1.4.0"
+      "version": "2.0.0"
     },
     {
       "name": "spec",
       "description": "Short task specs in docs/specs/ — goal, scope, interfaces, the tests that prove it works (written and approved before any code) and the small commits it lands in.",
       "source": "./plugins/spec",
-      "version": "1.1.0"
+      "version": "2.0.0"
     },
     {
       "name": "explain-diff",
@@ -46,7 +46,7 @@
       "name": "critic",
       "description": "Has a fresh subagent judge whether a plan is the right work before it goes ahead: goal size, necessity, whether the measure can detect the change, premature generalization, waiting gates, needless stops for the user, process versus risk, principles and cost.",
       "source": "./plugins/critic",
-      "version": "1.3.0"
+      "version": "1.4.0"
     }
   ]
 }
