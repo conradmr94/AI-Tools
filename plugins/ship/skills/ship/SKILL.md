@@ -9,7 +9,7 @@ Take the current branch to an open pull request the user reviews and merges.
 
 Never merge a pull request or a branch, never force-push (`--force`, `--force-with-lease`, `-f`), never push the default branch, and never wait on or poll CI.
 
-**Ready first.** Stop at the first of these that fails: say what failed and offer the fix, but change nothing, push nothing and open nothing.
+**Ready first.** Ready means all of these hold. If one doesn't, say what failed and offer the fix, but change nothing, push nothing and open nothing.
 
 1. The branch is a feature branch, not the default branch (`origin/HEAD`, else `main`, else `master`). If it is the default branch, offer to create one.
 2. Nothing is uncommitted. If something is, name each file and ask whether to commit it, leave it out or discard it.
@@ -21,10 +21,10 @@ If the user says to ship anyway, open the PR as a draft with the failed check at
 
 **Base.** The default branch, unless this branch is stacked on an unmerged branch whose PR is still open; then that branch, and the body says to merge the parent first.
 
-**The PR.** A short imperative title, and a short body under these `##` headings, leaving out empty ones: What, Why, Tests (commands run and results; the plan task's test ids with results, and what no test covers for the reviewer to check by hand), Deviations, Commits (one line each since the base), Merging (a stacked parent, or open PRs touching the same files). Take it from the plan task and the commits, and follow the user's rules for commits and PRs (`~/.claude/CLAUDE.md`, `~/.kiro/steering/`, the project's `CLAUDE.md` or `AGENTS.md`). No AI attribution. Pass the body with `--body-file -` and a quoted heredoc. If the branch already has an open PR, update its body instead of opening a second.
+**The PR.** A short imperative title, and a short body under these `##` headings, leaving out empty ones: What, Why, Tests (commands run and results; the plan task's test ids with results, and what no test covers for the reviewer to check by hand), Deviations, Commits (one line each since the base), Merging (a stacked parent, or open PRs touching the same files). Take it from the plan task and the commits, and follow the user's rules for commits and PRs (`~/.claude/CLAUDE.md`, `~/.kiro/steering/`, the project's `CLAUDE.md` or `AGENTS.md`). No AI attribution. If the branch already has an open PR, update its body instead of opening a second.
 
-Push with `git push -u origin <branch>` and nothing else. If the push or `gh` fails, say why in one line and give the title and body ready to paste.
+Push only this branch, to `origin`, with its upstream set. If the push or `gh` fails, say why in one line and give the title and body ready to paste.
 
 **Report:** the PR link, each check with its result and the commands run, the base and why, and anything left for the user.
 
-If `git` or `gh` is blocked for a reason outside the repo (a sandbox stub, for example), find another install (`which -a git`) and call it by full path before deciding you can't ship.
+Don't give up because `git` or `gh` is blocked by something outside the repo, such as a sandbox stub, before looking for another install.

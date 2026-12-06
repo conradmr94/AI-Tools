@@ -29,10 +29,11 @@ The user approves the plan once. That covers its tasks, and the tests of any int
 
 ## Carrying out a plan
 
-The user's approval is the go-ahead for its agent-owned tasks: carry them out to merge without asking to start. Done means every ready task is implemented, reviewed by someone other than its author (the review skill), merged locally, and recorded in the plan, with a short report per task (review result, fix rounds, merge commit) and any stops.
+The user's approval is the go-ahead for its agent-owned tasks: carry them out to merge without asking to start. Done means every ready task meets its done-when, was checked by someone other than its author (the review skill) before it reached the default branch, is merged locally, and is recorded in the plan, with a short report per task (how it was checked, fix rounds, merge commit) and any stops. How to split the work, and whether to check each task, a group of tasks or the whole plan at once, is your call.
 
-- One session coordinates: the one that got the approval. Use the harness's own subagents and worktrees; never start another session. A paid eval script the plan names is not a session.
-- Tasks that depend on each other or touch the same files run and merge in plan order. Everything else runs in parallel.
+- One session coordinates: the one that got the approval. It never starts another session; a paid eval script the plan names is not a session.
+- Work that runs at the same time never touches the same files, and nothing merges before what it depends on.
+- Whoever does a piece of work gets the outcome, not the steps: its done-when, its limits, the plan it comes from, and what to report. A reviewer gets the change and its bar, not the author's reasoning.
 - Never push. Never change a goal or measure the user set; put any disagreement in the report and keep working to it as written.
 - Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 - In a headless run, do not end your turn while subagents are still working.
