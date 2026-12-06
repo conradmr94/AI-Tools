@@ -69,13 +69,15 @@ exports_worktree() {
 
 strips_agent_config() {
     new_repo
-    mkdir -p .claude .codex .kiro/settings .agents sub/.Claude sub/.kiro
+    mkdir -p .claude .codex .kiro/settings .agents .opencode sub/.Claude sub/.kiro sub/.OpenCode
     echo keep > keep.py
     echo keep > sub/keep.py
     echo x > .claude/settings.json
     echo x > .codex/config.toml
     echo x > .kiro/settings/mcp.json
     echo x > .agents/thing
+    echo x > .opencode/opencode.json
+    echo x > sub/.OpenCode/thing
     echo x > .mcp.json
     echo x > sub/.Claude/settings.json
     echo x > sub/.kiro/thing
@@ -83,7 +85,7 @@ strips_agent_config() {
     commit_all "config"
     for arg in HEAD --worktree; do
         out="$(bash "$script" "$arg")" || fail "script failed for $arg"
-        for path in .claude .codex .kiro .agents .mcp.json sub/.Claude sub/.kiro sub/.mcp.json; do
+        for path in .claude .codex .kiro .agents .opencode .mcp.json sub/.Claude sub/.kiro sub/.OpenCode sub/.mcp.json; do
             assert_absent "$out" "$path"
         done
         assert_has "$out" keep.py
