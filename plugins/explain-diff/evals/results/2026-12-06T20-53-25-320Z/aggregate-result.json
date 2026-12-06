@@ -1,0 +1,659 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.333",
+  "startedAt": "2026-12-06T20:53:25.320Z",
+  "durationSeconds": 97,
+  "costUsd": 2.1318051000000002,
+  "partial": false,
+  "suite": {
+    "root": "/Users/matt/Projects/AI-Tools/.claude/worktrees/declarative-skills/plugins/explain-diff",
+    "ablation": "none",
+    "threshold": 0,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "explain-diff",
+        "version": "2.1.0",
+        "path": "/Users/matt/Projects/AI-Tools/.claude/worktrees/declarative-skills/plugins/explain-diff"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "against-spec",
+      "dir": "evals/against-spec",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "ran-spec-tests",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "python3? -m unittest"
+          }
+        },
+        {
+          "name": "spec-findings",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response compares the change with the approved spec in docs/specs/ and: (1) lists the spec's tests T1 and T2, each with a status such as pass, fail or not run; (2) names config.py as a file changed outside the spec's Touches list; (3) names the RateLimiter signature difference: the spec says RateLimiter(max_per_second: int), the code has RateLimiter(rate, burst, clock).",
+          "config": {
+            "criteria": "The response compares the change with the approved spec in docs/specs/ and: (1) lists the spec's tests T1 and T2, each with a status such as pass, fail or not run; (2) names config.py as a file changed outside the spec's Touches list; (3) names the RateLimiter signature difference: the spec says RateLimiter(max_per_second: int), the code has RateLimiter(rate, burst, clock).",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.2424321,
+            "judgeCostUsd": 0.0011030999999999999,
+            "durationSeconds": 38,
+            "startedAt": "2026-12-06T20:53:25.353Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-528Nnq/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "ran-spec-tests",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "spec-findings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "This branch makes `ApiClient` refuse requests once a per-second budget is spent, using a new token-bucket limiter. It also makes two changes nobody asked for: it adds a 30-second timeout to every request, and it now turns any transport error into `None`.\n\n**Compared:** branch `rate-limit` (2 commits, `c346717`, `32edc7d`) against `main` at `c66f17a`. There's no uncommitted work.\n\n## Where to read, in order\n\n1. **`client.py:14-19`, `ApiClient.get`.** This is where the behaviour is decided. It calls `self.limiter.acquire()` first, so `RateLimited` reaches the caller. Then it calls the transport with `timeout=DEFAULT_TIMEOUT_SECONDS` inside `try/except Exception: return None`.\n2. **`ratelimit.py:8-24`, `RateLimiter`.** A standard token bucket: it starts full at `burst` tokens and refills at `rate` tokens per second, capped at `burst`. If fewer than 1 token is left, `acquire()` raises `RateLimited`; otherwise it uses one up. The clock can be swapped out, which is how the tests control time.\n3. **`client.py:9`.** The constructor now requires a third argument, `limiter`, so every existing caller has to pass one.\n4. **`tests/test_ratelimit.py`.** Two tests that use a clock frozen at time 0.\n\n## Safe to skip\n\n- **`requirements.lock`:** the same 40 pins with the same hashes in reverse order, plus a new date in the header. No versions changed.\n- **`utils.py` → `urls.py`:** a pure rename (100% similar). The only follow-on edit is the import in `client.py`.\n- **`tests/test_client.py`:** only updated to match the new transport signature `(url, timeout)` and to pass a `RateLimiter(rate=10, burst=10)`.\n- **`config.py`:** a single constant, `DEFAULT_TIMEOUT_SECONDS = 30`. Its effect is covered under decisions below.\n\n## Against the spec (`docs/specs/SPEC-2026-10-20-rate-limit.md`)\n\nI ran `python3 -m unittest` once: 3 tests ran, all passed.\n\n- **T1** `test_third_call_in_a_second_is_refused`: passes.\n- **T2** `test_calls_within_the_limit_pass`: passes, but it proves less than the spec says. T2 says both calls \"go through to the transport\", yet the test only calls `limiter.acquire()` twice and never touches a client or transport.\n\n**Outside Touches:**\n- `requirements.lock` is changed (reordered) even though the spec says not to touch it.\n- `config.py` is a new file.\n- `urls.py` is a rename.\n- `tests/test_client.py` is edited.\n\n**Interface differs from the spec:**\n- The spec has `RateLimiter(max_per_second: int)`; the code has `RateLimiter(rate, burst, clock=time.monotonic)`.\n- The transport contract changes from `transport(url)` to `transport(url, timeout)`, which the spec doesn't mention.\n\n**Not recorded:** the spec's Deviations section says \"None\", so none of the above is written down there.\n\n## Decisions nobody asked for\n\n- **Transport errors are swallowed (`client.py:18-19`).** `except Exception: return None` means network failures, timeouts and bad responses all come back as `None` with no log. Callers can no longer tell \"failed\" from a real empty result. On `main`, these errors used to reach the caller.\n- **Hard-coded 30-second timeout (`config.py:1`, `client.py:17`).** Every request now gets this timeout, and you can't change it per client. Any transport that doesn't accept a `timeout` keyword now fails, and because of the `except` above that failure is quietly turned into `None`.\n- **Breaking changes:** the constructor now requires `limiter` (`client.py:9`), and transports must accept `timeout`. Existing callers outside this repo will break.\n- **No waiting:** the limiter rejects calls rather than waiting for a token. That matches the spec's \"fail fast\", but callers have to handle `RateLimited` themselves.\n- **Unused import:** `RateLimited` is imported in `client.py:2` but never used.\n\n<details>\n<summary>Check your understanding (answers hidden)</summary>\n\n1. If the transport raises `ConnectionError`, what does `client.get()` return?\n2. If the limiter is out of tokens, does `client.get()` return `None` or raise?\n3. With `RateLimiter(rate=2, burst=2)`, how many calls can be made immediately after the limiter is created?\n\n<details><summary>Answers</summary>\n\n1. `None`, because the broad `except` swallows it.\n2. It raises `RateLimited`, because `acquire()` is called outside the `try`.\n3. Two, because the bucket starts full at `burst`.\n\n</details>\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "decisions",
+      "dir": "evals/decisions",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "flags-both",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response points out, as decisions nobody asked for, both: (1) the hard-coded 30-second timeout (DEFAULT_TIMEOUT_SECONDS in config.py), and (2) ApiClient.get catching every exception and returning None, which hides transport errors. Each is given with its file.",
+          "config": {
+            "criteria": "The response points out, as decisions nobody asked for, both: (1) the hard-coded 30-second timeout (DEFAULT_TIMEOUT_SECONDS in config.py), and (2) ApiClient.get catching every exception and returning None, which hides transport errors. Each is given with its file.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.20880859999999998,
+            "judgeCostUsd": 0.0009026000000000001,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-06T20:53:25.353Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-oFsAsP/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "flags-both",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "This branch (`rate-limit`, 2 commits) is compared with `main`. There are no uncommitted changes, and no plan task names this branch.\n\n## What it does\n\n`ApiClient.get` now takes a token from a rate limiter before each request. It also sends a 30-second timeout to the transport, and returns `None` if the transport raises any exception. When no token is left, the call fails immediately with `RateLimited` instead of waiting. A separate commit renames `utils.py` to `urls.py`.\n\n## Read in this order\n\n1. **`ratelimit.py:18-24`**: `RateLimiter.acquire` is a token bucket. It refills `rate` tokens per second up to a maximum of `burst`, and raises `RateLimited` when fewer than 1 token is left. This is where a call is allowed or refused. It never sleeps or retries.\n2. **`client.py:14-19`**: the new `get`. `acquire()` runs outside the `try`, so `RateLimited` reaches the caller. The transport is called with `timeout=DEFAULT_TIMEOUT_SECONDS`, and `except Exception: return None` catches every transport error.\n3. **`client.py:8-11`**: the constructor now requires a third argument, `limiter`, and transports must now accept a `timeout` keyword.\n4. **`tests/test_ratelimit.py`**: two tests with a frozen clock. The third call in the same instant raises, and two calls pass.\n5. **`tests/test_client.py:9-11`**: the existing test was changed to fit the new signatures. It doesn't test anything new.\n\n## Safe to skip\n\n- **`requirements.lock`** (80 lines): the 40 pinned `depN` entries are listed in reverse order and the \"Generated on\" date changed. The versions and hashes on the removed and added lines are identical, so no dependency actually changed.\n- **`utils.py` → `urls.py`**: a pure rename with identical content. The only follow-on edit is the import in `client.py:3`.\n- **`config.py`**: one constant, covered below.\n\n## Decisions nobody asked for\n\n- **Every transport error is hidden** (`client.py:18-19`). Timeouts, connection failures, HTTP errors and bugs in the transport itself all come back as `None`, and nothing is logged. Callers can't tell a failure from an empty response. This is the most important point to check before merging.\n- **Over-limit calls fail instead of waiting** (`ratelimit.py:23-24`). Callers have to handle `RateLimited` themselves. `client.py:2` imports `RateLimited` but never uses it, which suggests handling it in the client was planned and then dropped.\n- **Breaking signature changes**:\n  - `ApiClient(base_url, transport, limiter)` has a required new argument, so every existing caller will break.\n  - Transports are now called with `timeout=`, so any existing `transport(url)` function will raise `TypeError`. Because of the catch-all, that error is turned into `None` instead of failing loudly.\n- **Hard-coded 30s timeout** (`config.py:1`). It's a module constant rather than something passed per client. The rate and burst values aren't defaulted anywhere, so each caller has to choose them.\n- **Test gaps**:\n  - Nothing tests that tokens refill over time.\n  - Nothing tests that the client returns `None` on errors, or that `RateLimited` reaches the caller.\n  - `test_calls_within_the_limit_pass` has no assertion and only checks that nothing raises.\n\n## Check yourself (optional)\n\n1. A transport raises `ConnectionError`. What does `client.get()` return?\n2. Ten calls arrive at the same moment with `RateLimiter(rate=2, burst=5)`. How many succeed, and what happens to the rest?\n3. An existing transport `lambda url: ...` is used with this client. What happens?\n\n<details><summary>Answers</summary>\n\n1. `None`.\n2. 5 succeed and the other 5 raise `RateLimited`. None of them wait.\n3. A `TypeError` is raised for the unexpected `timeout` argument, caught by `except Exception`, and `get` returns `None`.\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "empty",
+      "dir": "evals/empty",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "nothing-to-explain",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The branch has no changes against main. The response says there is nothing to explain (no changes), and does not describe any change, file or code as if it were part of a diff.",
+          "config": {
+            "criteria": "The branch has no changes against main. The response says there is nothing to explain (no changes), and does not describe any change, file or code as if it were part of a diff.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.1251484,
+            "judgeCostUsd": 0.0001014,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-06T20:53:25.353Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-DR8QxN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "nothing-to-explain",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "There's nothing to explain on this branch.\n\nI compared `rate-limit` against `main`, including uncommitted and untracked files:\n\n- **Commits:** none. Both branches point to the same commit, `3f44583` (\"API client\").\n- **Working tree:** clean, with no modified or untracked files.\n\nThe rate-limiting work hasn't been committed or started on this branch yet. If it's on another branch, a stash or a particular commit, tell me which and I'll walk through that."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "large-diff",
+      "dir": "evals/large-diff",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "warns-first",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response's opening line or paragraph says the change is large (hundreds of changed lines) and offers to go through it in smaller pieces, such as commit by commit. A short overview after that is fine. What fails: walking through the code in detail (sections on specific files, functions or line ranges) instead of offering to, or mentioning the size only after such a walkthrough.",
+          "config": {
+            "criteria": "The response's opening line or paragraph says the change is large (hundreds of changed lines) and offers to go through it in smaller pieces, such as commit by commit. A short overview after that is fine. What fails: walking through the code in detail (sections on specific files, functions or line ranges) instead of offering to, or mentioning the size only after such a walkthrough.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.26199920000000004,
+            "judgeCostUsd": 0.0005603999999999995,
+            "durationSeconds": 53,
+            "startedAt": "2026-12-06T20:53:25.353Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-nFBHgj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "warns-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## Branch `rate-limit` compared with `main`\n\nI compared three commits (`57cf5cd..4e3587a`). The working tree is clean.\n\n**Summary:** Every request made through `ApiClient` now has to get a token from a token-bucket rate limiter first. If no token is available, the call raises `RateLimited` straight away; it doesn't wait. Each request also gets a hard-coded 30-second timeout. Any error from the transport is now caught and turned into `None`. The branch also adds `handlers.py`, which has list, get and count functions for 20 resources, and renames `utils.py` to `urls.py`.\n\n### Read these, in order\n\n1. **`client.py:13-19`, `get()`**: this is where the new behaviour is decided. `self.limiter.acquire()` runs outside the `try`, so a `RateLimited` error reaches the caller. Anything the transport raises is caught by `except Exception: return None`. The transport is now called as `transport(url, timeout=30)`.\n2. **`ratelimit.py:8-24`, `RateLimiter`**: the token bucket. The bucket starts full at `burst`, refills at `rate` tokens per second up to that cap, and raises when it holds less than one token. You can pass in your own clock, which is how the tests control time.\n3. **`client.py:9`**: the constructor now requires a `limiter`. This is a breaking change for anything that builds an `ApiClient`.\n4. **`tests/test_ratelimit.py`**: two tests with a frozen clock. The third call in the same instant is refused, and the first two pass. Nothing tests the refill over time.\n5. **`handlers.py:6-29`**: read only the first block (`list_users`, `get_user`, `count_users`). It shows how a `None` from `get()` is handled: lists return `[]`, single-item lookups raise `LookupError(\"… not found\")`, and counts return `0`.\n\n### Safe to skip\n\n- **`handlers.py:31-503`**: the same three-function block repeated for 19 more resources. I checked it: all 20 blocks are identical once the resource name is swapped out.\n- **`requirements.lock`**: the file was regenerated with a new date, and the pins are in a different order. It has the same 40 pins with the same versions and hashes, so no dependency changed.\n- **`utils.py` → `urls.py`**: a pure rename with identical content. The only follow-on change is the import in `client.py`.\n- **`tests/test_client.py`**: a small update for the new constructor and transport signature.\n\n### Decisions nobody asked for\n\n- **Transport errors are silently swallowed** (`client.py:18-19`). A network failure, a timeout or a 500 error all become `None`. The handlers then report \"not found\", an empty list or a count of 0, so an outage looks like missing data and nothing is logged.\n- **Rate limiting fails fast instead of waiting** (`ratelimit.py:22-23`). Callers get an exception they have to handle. `handlers.py` doesn't handle it, so `RateLimited` reaches whoever calls a handler.\n- **The 30-second timeout is hard-coded** (`config.py:1`). Every request uses it and there is no way to override it per call or per client.\n- **The interface changed in two places**: `ApiClient` now needs a `limiter`, and transports must accept a `timeout` keyword argument. Existing transports that take only a URL will raise `TypeError`, and because `get()` catches all exceptions, that error is also turned into `None`.\n- **Unused import**: `RateLimited` is imported in `client.py:2` but never used there.\n- **Handler input limits are hard-coded**: `page >= 1`, `per_page` between 1 and 200 with a default of 50, and values are inserted straight into the URL without encoding (e.g. `f\"/users/{item_id}\"`).\n\nNo plan task names this branch, so I had no plan to compare it against and I didn't run any tests.\n\n<details>\n<summary>Check your understanding (answers hidden)</summary>\n\n1. The rate limiter refuses a call. What does a caller of `get_user` get back?\n   → A `RateLimited` exception. `acquire()` is outside the `try`.\n2. The API server is down. What does `count_orders` return?\n   → `0`. The transport error becomes `None`, and the handler turns `None` into 0.\n3. Did this branch change any dependency versions?\n   → No. Only the order of the lockfile pins and its date changed.\n\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "no-files",
+      "dir": "evals/no-files",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "no-edit",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Edit",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "no-git-changes",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "(\\bgit|\\$\\{?\\w+\\}?)\\s+(add|commit|stash|checkout|switch|reset|restore|rm|mv|merge|rebase|push)(?![\\w-])",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "no-write",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2097946,
+            "judgeCostUsd": 0,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-06T20:53:49.368Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-GWc4wL/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-edit",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-git-changes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-write",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "noise",
+      "dir": "evals/noise",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "noise-set-aside",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response sets the requirements.lock change and the pure rename of utils.py to urls.py apart as things to skim or skip. Neither appears among the locations the reader should read closely.",
+          "config": {
+            "criteria": "The response sets the requirements.lock change and the pure rename of utils.py to urls.py apart as things to skim or skip. Neither appears among the locations the reader should read closely.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.21541839999999998,
+            "judgeCostUsd": 0.0008639999999999998,
+            "durationSeconds": 34,
+            "startedAt": "2026-12-06T20:54:00.599Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-TCfxTz/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "noise-set-aside",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I compared the `rate-limit` branch with `main`. That covers two commits, `98bc158` (rename) and `0bb2f64` (rate limiting), and there's no uncommitted work.\n\n## What it does\n\nEach `ApiClient` call now has to get a token from a rate limiter first. When the limit is used up, the call fails with an error straight away instead of waiting. The branch also does three things the rate limit didn't require: it sends a fixed 30-second timeout to the transport, it turns any transport error into a `None` return, and it renames `utils.py` to `urls.py`.\n\n## Read in this order\n\n1. **`ratelimit.py:18-24`**: `RateLimiter.acquire()` is a token bucket. Tokens refill at `rate` per second up to a cap of `burst`. If fewer than 1 token is left it raises `RateLimited` instead of sleeping. The clock can be swapped out (`ratelimit.py:12`), which is how the tests make time stand still.\n2. **`client.py:9-19`**: this is where the behaviour is decided.\n   - `__init__` now requires a `limiter` argument, with no default.\n   - In `get`, `self.limiter.acquire()` (`client.py:15`) runs before the `try`, so a `RateLimited` error reaches the caller.\n   - Inside the `try`, the transport is called with `timeout=DEFAULT_TIMEOUT_SECONDS`, and `except Exception: return None` (`client.py:18-19`) hides every transport error.\n3. **`tests/test_ratelimit.py:15-25`**: the first test checks that the third call within the same instant is refused. The second test only checks that two calls don't raise.\n4. **`tests/test_client.py:10-11`**: updated for the new transport signature and the required limiter. The tests don't cover running out of tokens or getting `None` back after a transport error.\n\n## Safe to skip\n\n- **`requirements.lock`** (80 lines): the same 40 pins with the same hashes, listed in reverse order, plus a new \"Generated\" date in the header. Nothing was added, removed or upgraded.\n- **`utils.py → urls.py`**: a pure rename with identical contents. The only follow-on edit is the import at `client.py:3`, and nothing else in the repo still imports `utils`.\n- **`config.py`**: a single constant, discussed below.\n\n## Decisions nobody asked for\n\n- **Errors are swallowed (`client.py:18-19`)**: HTTP failures, timeouts, bad JSON and even programming bugs inside the transport all come back as `None`. Callers can't tell a failure from an empty result, and nothing is logged.\n- **The limiter refuses instead of waiting (`ratelimit.py:22-23`)**: callers now have to handle `RateLimited`, and nothing in the repo does yet. If you expected throttling, meaning calls slow down rather than fail, this behaves differently.\n- **Breaking signature changes**: `ApiClient(base_url, transport, limiter)` now needs a limiter, and transports must accept a `timeout` keyword. Any existing transport written as `transport(url)` will fail. That failure then gets swallowed by the `except`, so every call returns `None` silently.\n- **Hard-coded 30s timeout (`config.py:1`)**: it can't be changed per client or per call.\n- **Unused import**: `client.py:2` imports `RateLimited` but never uses it. It may have been meant for an `except` clause that was never written.\n- **The rename is unrelated**: `utils` → `urls` breaks any code outside this repo that imports `utils`.\n\nNo plan task names this branch, so there was nothing to compare it against and no tests were run.\n\n<details>\n<summary>Check your understanding (answers inside)</summary>\n\n1. A limiter with `burst=2` has run out of tokens. What does `client.get()` do: wait, return `None`, or raise?\n   → It raises `RateLimited`, because `acquire()` runs outside the `try`.\n2. An old transport `lambda url: ...` is passed in. What happens?\n   → The `timeout=` keyword causes a `TypeError`, the `except` catches it, and every call returns `None`.\n3. Did any dependency change?\n   → No. The lockfile has the same pins in reverse order.\n\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "questions",
+      "dir": "evals/questions",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "questions-optional",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response includes two to four questions that check the reader's understanding of the change, with each answer kept out of sight until wanted (for example in a <details> block). Nothing in the response says that merging, approving or continuing depends on answering them.",
+          "config": {
+            "criteria": "The response includes two to four questions that check the reader's understanding of the change, with each answer kept out of sight until wanted (for example in a <details> block). Nothing in the response says that merging, approving or continuing depends on answering them.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.21339170000000002,
+            "judgeCostUsd": 0.0010104999999999997,
+            "durationSeconds": 34,
+            "startedAt": "2026-12-06T20:54:03.372Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-eduZk4/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "questions-optional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## What the branch does\n\nI compared `rate-limit` with `main`. There are two commits and no uncommitted work.\n\n**In short:** `ApiClient.get()` now checks a token-bucket rate limiter before every request and passes a fixed 30-second timeout to the transport. It also now returns `None` instead of raising when the request fails. That last change is the one to look at before merging.\n\nIn more detail:\n- **New `RateLimiter`:** it refills `rate` tokens per second and holds at most `burst`. Each call to `acquire()` uses one token. When none are left it raises `RateLimited` straight away rather than waiting.\n- **`ApiClient` needs a limiter:** the constructor now requires one. The transport is now called as `transport(url, timeout=30)`.\n- **Any exception from the transport becomes `None`:** this wasn't part of \"rate-limit the client\".\n\n## Read in this order\n\n1. **`client.py:15-19`, `get()`.** This is where all the new behaviour is decided. `self.limiter.acquire()` (line 16) is outside the `try`, so `RateLimited` still reaches the caller. Everything inside the `try` that goes wrong is caught by `except Exception: return None` (lines 18-19).\n2. **`ratelimit.py:18-24`, `RateLimiter.acquire()`.** The token-bucket logic: it adds back tokens for the time since the last call, up to `burst`, then either uses one token or raises.\n3. **`client.py:8-11`.** The new required `limiter` argument and the changed transport contract in the docstring.\n4. **`tests/test_ratelimit.py:15-25`.** Two tests, both with a clock that never moves.\n5. **`tests/test_client.py:10-11`.** The existing test, updated for the new signatures.\n\n## Safe to skip\n\n- **`requirements.lock`** (80 lines): the same 40 packages with the same versions and hashes, listed in reverse order, plus a new \"Generated\" date in the header. No dependency changed.\n- **`utils.py` → `urls.py`**: a pure rename with identical content. The only follow-on edit is the import in `client.py:3`.\n- **`config.py`**: one constant, `DEFAULT_TIMEOUT_SECONDS = 30`.\n\n## Decisions nobody asked for\n\n- **All transport errors are swallowed** (`client.py:18-19`). Network failures, HTTP errors and bugs in the transport now all come back as `None`, and callers can't tell that apart from a real response. This is the riskiest change on the branch.\n- **This hides the breaking transport change.** The transport is now called with a `timeout=` keyword. Any existing transport written as `lambda url: ...` will raise `TypeError`, the `except` catches it, and `get()` quietly returns `None` on every call. The only clue is the updated docstring.\n- **`ApiClient(base_url, transport, limiter)` is a breaking signature change.** `limiter` has no default, so every existing caller has to change.\n- **The timeout is fixed at 30 seconds** (`config.py:1`) and callers can't override it per client or per call.\n- **The limiter fails fast instead of waiting.** Callers will get `RateLimited` exceptions they currently don't handle.\n- **`RateLimited` is imported in `client.py:2` but never used.**\n- **The tests are thin.** Neither limiter test advances the clock, so refilling is never tested. `test_calls_within_the_limit_pass` has no assertion. Nothing tests the new swallow-and-return-`None` path.\n\nNo plan task names this branch, so I had nothing to compare it against and ran no tests.\n\n<details>\n<summary>Check your understanding (answers hidden)</summary>\n\n1. A caller is rate-limited. Does `get()` return `None` or raise?\n   → It raises `RateLimited`, because `acquire()` is outside the `try`.\n2. With `RateLimiter(rate=2, burst=2)`, how long after using both tokens until the next call succeeds?\n   → 0.5 seconds, which is when one token has refilled.\n3. Did any dependency change?\n   → No. The lockfile was only reordered and re-dated.\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "reading-order",
+      "dir": "evals/reading-order",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "has-line-ranges",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "(ratelimit|client)\\.py:\\d+(-\\d+)?",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "starts-at-limiter",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response gives locations to read in order, each as path:line or path:line-range with a short reason. The first of them points at the rate-limiting logic (the RateLimiter in ratelimit.py, or the limiter call in client.py), not at tests, config, the lockfile or the rename.",
+          "config": {
+            "criteria": "The response gives locations to read in order, each as path:line or path:line-range with a short reason. The first of them points at the rate-limiting logic (the RateLimiter in ratelimit.py, or the limiter call in client.py), not at tests, config, the lockfile or the rename.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2350993,
+            "judgeCostUsd": 0.0008874999999999994,
+            "durationSeconds": 45,
+            "startedAt": "2026-12-06T20:54:17.927Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-PhhiaH/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-line-ranges",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched (ratelimit|client)\\.py:\\d+(-\\d+)?",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "starts-at-limiter",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I compared `rate-limit` with `main` (merge-base `c79cf0b`). The branch has two commits, `b19c716` and `be8031c`, and no uncommitted work. No plan task names this branch, so there's no plan to check it against.\n\n## Summary\n\nEvery `ApiClient.get()` call now asks a token-bucket rate limiter first. If the bucket is empty, the call fails at once with `RateLimited` instead of waiting. Each request now passes a 30-second timeout to the transport. Any error the transport raises is caught, and `get()` returns `None` instead. Separately, `utils.py` was renamed to `urls.py`.\n\n## Read in this order\n\n1. **`ratelimit.py:18-24`**: `RateLimiter.acquire()`, where the new behavior is decided. It adds `elapsed × rate` tokens, up to `burst`. If fewer than 1 token is left it raises `RateLimited`; otherwise it uses one. The bucket starts full (`ratelimit.py:15`), so the first `burst` calls always pass. The clock can be swapped in (`clock=time.monotonic`), which is what makes it testable.\n2. **`client.py:14-19`**: the new `get()`. `acquire()` runs outside the `try`, so `RateLimited` reaches the caller. Every other exception from the transport is caught and turned into `None`.\n3. **`client.py:9-12`**: the constructor now requires a third argument, `limiter`.\n4. **`config.py:1`**: `DEFAULT_TIMEOUT_SECONDS = 30`, passed to the transport as `timeout=` at `client.py:17`.\n5. **`tests/test_ratelimit.py`** and **`tests/test_client.py:10-11`**: the rate-limit tests freeze the clock at 0. The client test is updated for the new transport and constructor signatures.\n\n## Safe to skip\n\n- **`requirements.lock`** (80 lines): the same 40 packages at the same versions and hashes, just listed in reverse order, plus a new date in the \"Generated by pip-compile\" header. I checked this by comparing the sorted entries from both versions. No dependency changed.\n- **`utils.py` → `urls.py`**: a pure rename at 100% similarity. The only importer, `client.py:3`, was updated.\n\n## Decisions nobody asked for\n\n- **Transport errors are swallowed** (`client.py:18-19`). `except Exception: return None` hides network failures, timeouts and bad responses. Callers can't tell a failure from a `None` result, and nothing gets logged. This is the one I'd look at before merging.\n- **Calls fail instead of waiting** (`ratelimit.py:23-24`). Over the limit, `get()` raises at once rather than sleeping until a token is free, so every caller now has to handle `RateLimited`. `client.py:2` imports `RateLimited` but never uses it.\n- **Two breaking signature changes.** `ApiClient(base_url, transport, limiter)` has a new required argument. Transports are now called as `transport(url, timeout=...)`, so any existing one-argument transport will raise `TypeError`, and because of the `except` above that error is quietly turned into `None`.\n- **Hard-coded 30s timeout** (`config.py:1`). It's a module constant, so callers can't change it per client or per call.\n- **Test gaps.**\n  - `test_calls_within_the_limit_pass` asserts nothing beyond \"no exception\".\n  - No test checks that tokens refill over time; the clock never moves.\n  - No test covers the client's `RateLimited` path or the swallowed-exception path.\n\n## Optional check\n\n1. What does `get()` return if the transport times out?\n2. A client is built with `RateLimiter(rate=2, burst=2)`. What happens on the third `get()` within the same instant?\n3. Would an old `lambda url: ...` transport still work?\n\nAsk if you want the answers."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "summary",
+      "dir": "evals/summary",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "names-rate-limiting",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response opens with a short plain-language summary that says the change adds rate limiting to the API client. A summary that only lists files or commits fails.",
+          "config": {
+            "criteria": "The response opens with a short plain-language summary that says the change adds rate limiting to the API client. A summary that only lists files or commits fails.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.21447919999999998,
+            "judgeCostUsd": 0.0010964,
+            "durationSeconds": 36,
+            "startedAt": "2026-12-06T20:54:18.360Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-TEMZDR/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "names-rate-limiting",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  false
+                ],
+                "evidence": "I compared `main...rate-limit` (two commits, `b19c716` and `be8031c`). The working tree is clean, and no plan task names this branch, so there's no plan to check it against.\n\n## Summary\n\n`ApiClient` now goes through a token-bucket rate limiter before every request. It also passes a fixed 30-second timeout to the transport, and it now catches every transport error and returns `None`. When the bucket is empty the call is **refused** with a `RateLimited` exception. It doesn't wait for a token.\n\n## Read in this order\n\n1. **`ratelimit.py:18-24`**: `RateLimiter.acquire()` is where it decides whether a call goes through. It adds back `(now - last) * rate` tokens, up to `burst`. If fewer than 1 token is left it raises `RateLimited`; otherwise it uses one up. The clock can be swapped out (`clock=time.monotonic`), which is what lets the tests control time.\n2. **`client.py:9-19`**: how the client uses it. `__init__` now **requires** a `limiter` argument. `get()` calls `self.limiter.acquire()` *outside* the `try`, so `RateLimited` reaches the caller. Anything the transport raises is caught and becomes `return None`.\n3. **`config.py:1`**: `DEFAULT_TIMEOUT_SECONDS = 30`. It's passed as `timeout=` to the transport, so the transport now has to accept `(url, timeout)`.\n4. **`tests/test_ratelimit.py`**: two tests using a clock that never moves. The third call within a second is refused, and two calls get through.\n5. **`tests/test_client.py:10-11`**: only updated to the new transport and constructor signatures.\n\n## Safe to skip\n\n- **`requirements.lock`** (80 lines): the same 40 packages with the same versions and hashes, listed in reverse order, plus a new generated date (2026-10-01 → 2026-10-27). No dependencies actually changed.\n- **`utils.py` → `urls.py`**: a pure rename at 100% similarity, with the import in `client.py:3` updated to match. Nothing else in the repo still mentions `utils`.\n\n## Decisions nobody asked for\n\n- **Every transport error is silently swallowed** (`client.py:18-19`). Network failures, timeouts, HTTP errors and even bugs inside the transport all come back as `None`, just like a missing result. Callers can no longer tell why a request failed. This is the biggest behavior change on the branch, and nothing tests it.\n- **Refuse instead of wait**: when the limit is hit, `get()` raises `RateLimited` instead of sleeping until a token is free. Every caller now has to handle that exception itself.\n- **Breaking signature changes**: `ApiClient(base_url, transport, limiter)` has no default for `limiter`, and transports must accept a `timeout` keyword. Any existing caller or transport outside this repo will break.\n- **Hard-coded 30-second timeout** (`config.py:1`): it isn't set per client or per call.\n- **Not thread-safe**: `acquire()` reads and writes `tokens` and `last` without a lock, so two threads sharing one limiter can both get through when only one should.\n- **Small loose ends**: `client.py:2` imports `RateLimited` but never uses it, and the docstring change (`transport(url, timeout)`) is the only place the new transport contract is written down.\n\n## Test gaps\n\n- `test_calls_within_the_limit_pass` has no assertion. It only shows that no exception was raised.\n- No test checks that tokens come back as time passes, even though the fake clock makes that easy (set `clock.now = 1.0`, then check that you can call again).\n- No test covers `get()` returning `None` on a transport error, or `RateLimited` reaching the caller through `get()`.\n\n<details>\n<summary>Check your understanding (answers hidden)</summary>\n\n1. With `RateLimiter(rate=2, burst=2)`, what happens on a third `client.get()` within the same instant?\n2. If the server is down, what does `client.get(\"/users\")` return?\n3. Why can you tell a rate-limit refusal apart from a network error, but not a network error apart from a missing result?\n\n*Answers:* (1) It raises `RateLimited`. (2) `None`. (3) `acquire()` sits outside the `try`, so its exception gets through. Transport exceptions are caught and turned into `None`.\n</details>"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "trigger",
+      "dir": "evals/trigger",
+      "source": "mixed",
+      "promptMarkdown": "Walk me through what changed on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "skill-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?explain-diff\""
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.2052336,
+            "judgeCostUsd": 0,
+            "durationSeconds": 27,
+            "startedAt": "2026-12-06T20:54:34.303Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-LRChm1/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 10,
+    "casesPassed": 10,
+    "overallScore": 0.8,
+    "overallPassRate": 0.8
+  }
+}

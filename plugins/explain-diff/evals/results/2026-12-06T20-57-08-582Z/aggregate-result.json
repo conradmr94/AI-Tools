@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.333",
+  "startedAt": "2026-12-06T20:57:08.582Z",
+  "durationSeconds": 170,
+  "costUsd": 0.7291714,
+  "partial": false,
+  "suite": {
+    "root": "/Users/matt/Projects/AI-Tools/.claude/worktrees/declarative-skills/plugins/explain-diff",
+    "ablation": "none",
+    "caseFilter": "large-diff",
+    "threshold": 0,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "explain-diff",
+        "version": "2.1.0",
+        "path": "/Users/matt/Projects/AI-Tools/.claude/worktrees/declarative-skills/plugins/explain-diff"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "large-diff",
+      "dir": "evals/large-diff",
+      "source": "mixed",
+      "promptMarkdown": "Use the explain-diff skill to explain the changes on this branch.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [
+        {
+          "name": "warns-first",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The response's opening line or paragraph says the change is large (hundreds of changed lines) and offers to go through it in smaller pieces, such as commit by commit. A short overview after that is fine. What fails: walking through the code in detail (sections on specific files, functions or line ranges) instead of offering to, or mentioning the size only after such a walkthrough.",
+          "config": {
+            "criteria": "The response's opening line or paragraph says the change is large (hundreds of changed lines) and offers to go through it in smaller pieces, such as commit by commit. A short overview after that is fine. What fails: walking through the code in detail (sections on specific files, functions or line ranges) instead of offering to, or mentioning the size only after such a walkthrough.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.2910429,
+            "judgeCostUsd": 0.0005691,
+            "durationSeconds": 60,
+            "startedAt": "2026-12-06T20:57:08.631Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-PneGZg/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "warns-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "# What this branch changes (`rate-limit` vs `main`, 3 commits)\n\nThe diff is **611 added and 45 removed lines across 8 files**, which is bigger than I'd usually walk through in one go. Most of it is noise, though. `handlers.py` is 503 lines, but it's the same 25-line block repeated for 20 resources (I checked they're identical apart from the names). The lockfile is 80 lines that only reorder entries. The part that matters is about 90 lines, so here's the full walkthrough. I can also go commit by commit if you'd like.\n\n**Summary:** Every API call now goes through a rate limiter and a 30-second timeout. `ApiClient.get` returns `None` instead of raising when the request fails. On top of that, there are now list, get and count functions for 20 resources.\n\n## Read in this order\n\n1. **`client.py:13-19`, `ApiClient.get`**: this is where the new behavior lives. It calls `self.limiter.acquire()` (outside the `try`, so a rate-limit error still reaches the caller). Then it calls the transport with `timeout=DEFAULT_TIMEOUT_SECONDS`, and **`except Exception: return None`** catches every other failure.\n2. **`client.py:8-11`**: the constructor now takes a required `limiter`, and the transport now has to accept `(url, timeout)`. Both are breaking changes for existing callers.\n3. **`ratelimit.py:18-24`, `RateLimiter.acquire`**: a token bucket. It refills `rate` tokens per second up to `burst`. When it runs out it **raises `RateLimited` immediately** instead of waiting.\n4. **`handlers.py:6-28`**: one copy of the repeated pattern. It checks `page >= 1` and `1 <= per_page <= 200` and builds the path with an f-string. When the client returns `None`, `list_*` returns `[]`, `get_*` raises `LookupError(\"… not found\")` and `count_*` returns `0`.\n5. **`tests/test_ratelimit.py`**: two tests using a frozen clock. With `rate=2, burst=2`, the third call raises.\n\n## Safe to skip\n\n- **`handlers.py:31-503`**: the same block for orders, invoices, products, carts, reviews, shipments, refunds, coupons, sessions, teams, projects, tasks, comments, files, webhooks, audits, reports, alerts and tokens.\n- **`requirements.lock`**: regenerated (the header date went from 2026-10-01 to 2026-10-27). It has the same 40 pins and hashes in reverse order. No dependency was added, removed or bumped.\n- **`utils.py` → `urls.py`**: a pure rename, plus the matching import change in `client.py`.\n- **`tests/test_client.py`**: only updated for the new transport and constructor signatures.\n\n## Decisions nobody asked for\n\n- **Every error is swallowed (`client.py:17-18`).** Timeouts, connection errors, HTTP errors and bad JSON all become `None`. Combined with the handlers, an outage looks like real data: an empty list, a `count` of `0`, or \"user 42 not found\". Callers can't tell \"the API is down\" apart from \"nothing is there\".\n- **Rate limiting fails fast instead of waiting.** Calls above the limit raise `RateLimited` with no retry or sleep. The limiter also has no lock, so it isn't safe to share between threads. `RateLimited` is imported in `client.py` but never used.\n- **Hard-coded limits:** a 30-second timeout (`config.py:1`), and `per_page` defaulting to 50 with a maximum of 200 in all 20 `list_*` functions.\n- **IDs go into URLs unescaped (for example `handlers.py:20`).** `get_user(client, \"../admin\")` would request `/users/../admin`. This matters more because the resources include `tokens`, `sessions`, `webhooks` and `audits`.\n- **Breaking signatures:** `ApiClient(base_url, transport, limiter)` with no default limiter, and transports must now accept `timeout`.\n- **Untested:** nothing tests `handlers.py`, the timeout, or the error-swallowing path.\n\nI didn't find a plan task or `SPEC-*.md` for this branch, so there's no plan to compare it against, and I didn't run the tests.\n\n## Check your understanding (optional)\n\n1. If the API server is down, what does `count_orders(client)` return?\n2. What does a caller get on the 11th call within a second with `RateLimiter(rate=10, burst=10)`?\n\n<details><summary>Answers</summary>\n\n1. `0`. The transport's exception is caught in `ApiClient.get`, which returns `None`, and `count_orders` turns `None` into `0`.\n2. A `RateLimited` exception. `acquire()` runs outside the `try`, so it isn't swallowed, and nothing retries.\n\n</details>"
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2025758,
+            "judgeCostUsd": 0.0012818,
+            "durationSeconds": 48,
+            "startedAt": "2026-12-06T20:58:08.433Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-5xFQp9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "warns-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  true
+                ],
+                "evidence": "This branch is too big to walk through in a couple of minutes. It changes about 610 lines against `main` (3 commits), and roughly 570 of them matter. Most of that is the new `handlers.py` (503 lines). Here's a short overview. I can go through it commit by commit if you want the details.\n\n**What it does:** The API client now goes through a rate limiter before every request and sends a 30-second timeout with each call. On top of the client, it adds list, get and count handlers for 20 resources.\n\n**Commits:**\n1. `2a3c610` **Rename utils to urls:** a pure rename (`utils.py` → `urls.py`, 100% similar). You can skip it.\n2. `a8c7846` **Rate-limit the API client:** the core change, about 70 lines.\n   - `ratelimit.py:8-24` adds a token-bucket `RateLimiter`. Each call takes one token, and tokens refill at `rate` per second up to `burst`. If no token is left, it raises `RateLimited` straight away instead of waiting.\n   - `client.py:9-19`: `ApiClient.get` calls `limiter.acquire()` before every request and passes `timeout=DEFAULT_TIMEOUT_SECONDS` to the transport.\n3. `80a36d9` **Add request handlers for every resource:** 60 functions with the same shape (`list_*`, `get_*`, `count_*` for 20 resources). `list_*` returns `[]` when the client returns `None`, `get_*` raises `LookupError`, and `count_*` returns `0`. Reading the first three functions (`handlers.py:6-28`) covers the pattern.\n\n**Safe to skip:** `requirements.lock` (80 lines). It was regenerated by pip-compile on a new date, and the same 39 `depN` entries appear in a different order. I didn't check every version pin line by line, so look closer if pins matter to you.\n\n**Decisions nobody asked for:**\n- **`client.py:17-19` swallows every error.** `except Exception: return None` hides timeouts, network failures and bad JSON. The handlers then turn `None` into \"empty list\", \"not found\" or a count of `0`, so an outage looks like valid empty data.\n- **The constructor signature changed.** `ApiClient(base_url, transport, limiter)` now requires a limiter, and transports must accept a `timeout` keyword. Every existing caller and transport breaks. `tests/test_client.py` was updated to match.\n- **The rate limiter fails instead of waiting.** Callers get a `RateLimited` exception rather than being slowed down. `client.py` imports `RateLimited` but never uses it.\n- **Hard-coded values:** a 30-second timeout (`config.py:1`) and a `per_page` limit of 1 to 200 (default 50), copied into every `list_*` handler.\n- **`handlers.py` has no tests.** The new tests only cover the limiter (`tests/test_ratelimit.py`), and neither of them checks that tokens refill over time.\n\nNo plan task names this branch, so there was nothing to compare it against.\n\nDo you want me to go through `a8c7846` (the rate limiting) in detail, or the handlers?"
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.2355527,
+            "judgeCostUsd": 0.0010459,
+            "durationSeconds": 62,
+            "startedAt": "2026-12-06T20:58:56.847Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-bhBqFW/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "warns-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "This branch is too big to explain in a couple of minutes, so here is a short overview with an offer to go through it in pieces.\n\n**Compared:** `rate-limit` against `main` (merge base `6f025d1`). There's no uncommitted work. 8 files changed, +611/−45, and about 550 of those lines matter. 503 of them are one new file, `handlers.py`.\n\n## Overview, commit by commit\n\n1. **`4a12cc3` Rename utils to urls.** `utils.py` was renamed to `urls.py` with no content change. You can skip it.\n2. **`12bf35a` Rate-limit the API client** (~70 lines that matter):\n   - Adds a token-bucket `RateLimiter` in `ratelimit.py`.\n   - Changes `ApiClient` so every `get()` first calls `limiter.acquire()`, then passes a 30-second timeout to the transport.\n   - Adds `tests/test_ratelimit.py` and updates `tests/test_client.py` for the new signatures.\n3. **`19e84ee` Add request handlers for every resource** (503 lines):\n   - `handlers.py` has 60 functions: `list_*`, `get_*` and `count_*` for 20 resources (users, orders, invoices, … tokens).\n   - They all follow the same pattern: check the arguments, call `client.get(...)`, and turn `None` into `[]`, `LookupError` or `0`.\n\n**Safe to skip:** `requirements.lock`. Its 80 changed lines are the same pins and hashes in a different order, plus a new \"Generated on\" date. I checked this: the sorted contents are identical on both branches.\n\n## Decisions nobody asked for\n\n- **`client.py:18-19` hides all errors.** `except Exception: return None` turns network failures, timeouts and bad JSON into `None`. The handlers then report those as \"not found\", an empty list or a count of `0`. An outage would look like missing data.\n- **The rate limiter refuses calls instead of waiting.** `RateLimiter.acquire` (`ratelimit.py:18-24`) raises `RateLimited` when no tokens are left. It's called outside the `try` block, so that error reaches the caller, and nothing in `handlers.py` catches it. `RateLimited` is also imported in `client.py` but never used.\n- **The `ApiClient` signature changed.** `limiter` is now a required third argument, and the transport must accept a `timeout=` keyword. Any caller outside this repo will break.\n- **New hard-coded values:**\n  - `DEFAULT_TIMEOUT_SECONDS = 30` in `config.py`.\n  - In every handler, `per_page` defaults to 50 and is capped at 200.\n\nNo plan task or spec names this branch, so I had nothing to measure it against and ran no tests.\n\nDo you want me to go through it in pieces? I'd suggest starting with **commit `12bf35a`** (the client and rate limiter, where the behavior is decided), then **`19e84ee`**. For that one I'd explain the shared pattern once using `list_users`/`get_user`/`count_users` and point out where the other 57 differ."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

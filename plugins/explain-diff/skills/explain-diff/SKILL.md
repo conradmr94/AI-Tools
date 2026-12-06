@@ -20,7 +20,7 @@ The reply, in chat, lets the reader:
 
 Everything named is specific (functions, files, values) and true of the change. Nothing is invented, and empty parts are left out.
 
-If the change is too big to explain in a couple of minutes, say so first and offer to go through it in pieces instead of walking through it. If it is empty, say there is nothing to explain, name what you compared, and stop.
+If the change is too big to explain in a couple of minutes (more than about 300 changed lines that matter), the reply opens by saying how big it is and offering to go through it in pieces, such as commit by commit, and gives only a short overview instead of walking through it. If it is empty, say there is nothing to explain, name what you compared, and stop.
 
 ## Never
 

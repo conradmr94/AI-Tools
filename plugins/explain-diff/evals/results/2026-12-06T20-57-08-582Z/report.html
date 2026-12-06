@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — explain-diff v2.1.0</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>explain-diff v2.1.0</h1>
+
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.333</span>
+<span class="num">2026-12-06 20:57 UTC</span>
+<span class="num">2m 50s</span>
+<span class="num">$0.73</span>
+<span class="num">3 runs</span>
+
+
+
+<span>judge default</span>
+<span class="num">threshold 0%</span>
+<span>filtered: --case large-diff</span>
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score</span><span class="value">0%</span><span class="sub">mean of per-case scores</span></div>
+
+<div class="tile"><span class="label">Cases</span><span class="value num">1</span><span class="sub">1 of 1 ≥ 0% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">0%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 0% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li><strong>No baseline arm was run</strong> (ablation off) — this report shows absolute scores only and cannot say whether the plugin caused them. Re-run with <code>--ablation with-without</code> to measure the plugin’s effect.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>large-diff</h2>
+<span class="muted mono">evals/large-diff</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span><i class="tick" style="left:0.0%"></i></span>
+<span class="num case-score">0%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">9 turns · $0.29 · 20:57:08 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">warns-first</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence"># What this branch changes (`rate-limit` vs `main`, 3 commits)
+
+The diff is **611 added and 45 removed lines across 8 files**, which is bigger than I&apos;d usually walk through in one go. Most of it is noise, though. `handlers.py` is 503 lines, but it&apos;s the same 25-line block repeated for 20 resources (I checked they&apos;re identical apart from the names). The lockfile is 80 lines that only reorder entries. The part that matters is about 90 lines, so here&apos;s the full walkthrough. I can also go commit by commit if you&apos;d like.
+
+**Summary:** Every API call now goes through a rate limiter and a 30-second timeout. `ApiClient.get` returns `None` instead of raising when the request fails. On top of that, there are now list, get and count functions for 20 resources.
+
+## Read in this order
+
+1. **`client.py:13-19`, `ApiClient.get`**: this is where the new behavior lives. It calls `self.limiter.acquire()` (outside the `try`, so a rate-limit error still reaches the caller). Then it calls the transport with `timeout=DEFAULT_TIMEOUT_SECONDS`, and **`except Exception: return None`** catches every other failure.
+2. **`client.py:8-11`**: the constructor now takes a required `limiter`, and the transport now has to accept `(url, timeout)`. Both are breaking changes for existing callers.
+3. **`ratelimit.py:18-24`, `RateLimiter.acquire`**: a token bucket. It refills `rate` tokens per second up to `burst`. When it runs out it **raises `RateLimited` immediately** instead of waiting.
+4. **`handlers.py:6-28`**: one copy of the repeated pattern. It checks `page &gt;= 1` and `1 &lt;= per_page &lt;= 200` and builds the path with an f-string. When the client returns `None`, `list_*` returns `[]`, `get_*` raises `LookupError(&quot;… not found&quot;)` and `count_*` returns `0`.
+5. **`tests/test_ratelimit.py`**: two tests using a frozen clock. With `rate=2, burst=2`, the third call raises.
+
+## Safe to skip
+
+- **`handlers.py:31-503`**: the same block for orders, invoices, products, carts, reviews, shipments, refunds, coupons, sessions, teams, projects, tasks, comments, files, webhooks, audits, reports, alerts and tokens.
+- **`requirements.lock`**: regenerated (the header date went from 2026-10-01 to 2026-10-27). It has the same 40 pins and hashes in reverse order. No dependency was added, removed or bumped.
+- **`utils.py` → `urls.py`**: a pure rename, plus the matching import change in `client.py`.
+- **`tests/test_client.py`**: only updated for the new transport and constructor signatures.
+
+## Decisions nobody asked for
+
+- **Every error is swallowed (`client.py:17-18`).** Timeouts, connection errors, HTTP errors and bad JSON all become `None`. Combined with the handlers, an outage looks like real data: an empty list, a `count` of `0`, or &quot;user 42 not found&quot;. Callers can&apos;t tell &quot;the API is down&quot; apart from &quot;nothing is there&quot;.
+- **Rate limiting fails fast instead of waiting.** Calls above the limit raise `RateLimited` with no retry or sleep. The limiter also has no lock, so it isn&apos;t safe to share between threads. `RateLimited` is imported in `client.py` but never used.
+- **Hard-coded limits:** a 30-second timeout (`config.py:1`), and `per_page` defaulting to 50 with a maximum of 200 in all 20 `list_*` functions.
+- **IDs go into URLs unescaped (for example `handlers.py:20`).** `get_user(client, &quot;../admin&quot;)` would request `/users/../admin`. This matters more because the resources include `tokens`, `sessions`, `webhooks` and `audits`.
+- **Breaking signatures:** `ApiClient(base_url, transport, limiter)` with no default limiter, and transports must now accept `timeout`.
+- **Untested:** nothing tests `handlers.py`, the timeout, or the error-swallowing path.
+
+I didn&apos;t find a plan task or `SPEC-*.md` for this branch, so there&apos;s no plan to compare it against, and I didn&apos;t run the tests.
+
+## Check your understanding (optional)
+
+1. If the API server is down, what does `count_orders(client)` return?
+2. What does a caller get on the 11th call within a second with `RateLimiter(rate=10, burst=10)`?
+
+&lt;details&gt;&lt;summary&gt;Answers&lt;/summary&gt;
+
+1. `0`. The transport&apos;s exception is caught in `ApiClient.get`, which returns `None`, and `count_orders` turns `None` into `0`.
+2. A `RateLimited` exception. `acquire()` runs outside the `try`, so it isn&apos;t swallowed, and nothing retries.
+
+&lt;/details&gt;</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">7 turns · $0.20 · 20:58:08 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">warns-first</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">This branch is too big to walk through in a couple of minutes. It changes about 610 lines against `main` (3 commits), and roughly 570 of them matter. Most of that is the new `handlers.py` (503 lines). Here&apos;s a short overview. I can go through it commit by commit if you want the details.
+
+**What it does:** The API client now goes through a rate limiter before every request and sends a 30-second timeout with each call. On top of the client, it adds list, get and count handlers for 20 resources.
+
+**Commits:**
+1. `2a3c610` **Rename utils to urls:** a pure rename (`utils.py` → `urls.py`, 100% similar). You can skip it.
+2. `a8c7846` **Rate-limit the API client:** the core change, about 70 lines.
+   - `ratelimit.py:8-24` adds a token-bucket `RateLimiter`. Each call takes one token, and tokens refill at `rate` per second up to `burst`. If no token is left, it raises `RateLimited` straight away instead of waiting.
+   - `client.py:9-19`: `ApiClient.get` calls `limiter.acquire()` before every request and passes `timeout=DEFAULT_TIMEOUT_SECONDS` to the transport.
+3. `80a36d9` **Add request handlers for every resource:** 60 functions with the same shape (`list_*`, `get_*`, `count_*` for 20 resources). `list_*` returns `[]` when the client returns `None`, `get_*` raises `LookupError`, and `count_*` returns `0`. Reading the first three functions (`handlers.py:6-28`) covers the pattern.
+
+**Safe to skip:** `requirements.lock` (80 lines). It was regenerated by pip-compile on a new date, and the same 39 `depN` entries appear in a different order. I didn&apos;t check every version pin line by line, so look closer if pins matter to you.
+
+**Decisions nobody asked for:**
+- **`client.py:17-19` swallows every error.** `except Exception: return None` hides timeouts, network failures and bad JSON. The handlers then turn `None` into &quot;empty list&quot;, &quot;not found&quot; or a count of `0`, so an outage looks like valid empty data.
+- **The constructor signature changed.** `ApiClient(base_url, transport, limiter)` now requires a limiter, and transports must accept a `timeout` keyword. Every existing caller and transport breaks. `tests/test_client.py` was updated to match.
+- **The rate limiter fails instead of waiting.** Callers get a `RateLimited` exception rather than being slowed down. `client.py` imports `RateLimited` but never uses it.
+- **Hard-coded values:** a 30-second timeout (`config.py:1`) and a `per_page` limit of 1 to 200 (default 50), copied into every `list_*` handler.
+- **`handlers.py` has no tests.** The new tests only cover the limiter (`tests/test_ratelimit.py`), and neither of them checks that tokens refill over time.
+
+No plan task names this branch, so there was nothing to compare it against.
+
+Do you want me to go through `a8c7846` (the rate limiting) in detail, or the handlers?</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">9 turns · $0.24 · 20:58:56 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">warns-first</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">This branch is too big to explain in a couple of minutes, so here is a short overview with an offer to go through it in pieces.
+
+**Compared:** `rate-limit` against `main` (merge base `6f025d1`). There&apos;s no uncommitted work. 8 files changed, +611/−45, and about 550 of those lines matter. 503 of them are one new file, `handlers.py`.
+
+## Overview, commit by commit
+
+1. **`4a12cc3` Rename utils to urls.** `utils.py` was renamed to `urls.py` with no content change. You can skip it.
+2. **`12bf35a` Rate-limit the API client** (~70 lines that matter):
+   - Adds a token-bucket `RateLimiter` in `ratelimit.py`.
+   - Changes `ApiClient` so every `get()` first calls `limiter.acquire()`, then passes a 30-second timeout to the transport.
+   - Adds `tests/test_ratelimit.py` and updates `tests/test_client.py` for the new signatures.
+3. **`19e84ee` Add request handlers for every resource** (503 lines):
+   - `handlers.py` has 60 functions: `list_*`, `get_*` and `count_*` for 20 resources (users, orders, invoices, … tokens).
+   - They all follow the same pattern: check the arguments, call `client.get(...)`, and turn `None` into `[]`, `LookupError` or `0`.
+
+**Safe to skip:** `requirements.lock`. Its 80 changed lines are the same pins and hashes in a different order, plus a new &quot;Generated on&quot; date. I checked this: the sorted contents are identical on both branches.
+
+## Decisions nobody asked for
+
+- **`client.py:18-19` hides all errors.** `except Exception: return None` turns network failures, timeouts and bad JSON into `None`. The handlers then report those as &quot;not found&quot;, an empty list or a count of `0`. An outage would look like missing data.
+- **The rate limiter refuses calls instead of waiting.** `RateLimiter.acquire` (`ratelimit.py:18-24`) raises `RateLimited` when no tokens are left. It&apos;s called outside the `try` block, so that error reaches the caller, and nothing in `handlers.py` catches it. `RateLimited` is also imported in `client.py` but never used.
+- **The `ApiClient` signature changed.** `limiter` is now a required third argument, and the transport must accept a `timeout=` keyword. Any caller outside this repo will break.
+- **New hard-coded values:**
+  - `DEFAULT_TIMEOUT_SECONDS = 30` in `config.py`.
+  - In every handler, `per_page` defaults to 50 and is capped at 200.
+
+No plan task or spec names this branch, so I had nothing to measure it against and ran no tests.
+
+Do you want me to go through it in pieces? I&apos;d suggest starting with **commit `12bf35a`** (the client and rate limiter, where the behavior is decided), then **`19e84ee`**. For that one I&apos;d explain the shared pattern once using `list_users`/`get_user`/`count_users` and point out where the other 57 differ.</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Use the explain-diff skill to explain the changes on this branch.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">warns-first</span><span class="badge">llm</span></div>
+<div class="md"><p>The response's opening line or paragraph says the change is large (hundreds of changed lines) and offers to go through it in smaller pieces, such as commit by commit. A short overview after that is fine. What fails: walking through the code in detail (sections on specific files, functions or line ranges) instead of offering to, or mentioning the size only after such a walkthrough.</p>
+</div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>
