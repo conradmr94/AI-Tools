@@ -1,7 +1,6 @@
 ---
 name: plan
 description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, and when the user approves a plan (carry it out to merge without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
-when_to_use: '"start the next plan", "continue the plan", "close the plan", "what''s left in the plan"'
 ---
 
 # Plan

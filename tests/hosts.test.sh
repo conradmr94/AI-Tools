@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that every skill in plugins/ is wired up for Kiro.
+# Tests that every skill in plugins/ is wired up for Claude, Codex and Kiro.
 #
 # Run: bash tests/hosts.test.sh
 set -u
@@ -64,8 +64,52 @@ skills_name_kiro_files() {
         fail "ship does not name ~/.kiro/steering/"
 }
 
+all_hosts_discover_same_skills() {
+    for host in .claude .agents .kiro; do
+        for name in $(skills); do
+            link="$root/$host/skills/$name"
+            [ -L "$link" ] && [ -f "$link/SKILL.md" ] || fail "missing or broken: $host/skills/$name"
+        done
+        for link in "$root/$host/skills/"*; do
+            [ -f "$root/plugins/$(basename "$link")/skills/$(basename "$link")/SKILL.md" ] ||
+                fail "stray skill: $link"
+        done
+    done
+}
+
+marketplace_packages_agree() {
+    python3 - "$root" <<'PY' || fail "marketplace/package mismatch"
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+plugins = {p.name for p in (root / 'plugins').iterdir() if p.is_dir()}
+claude = json.loads((root / '.claude-plugin/marketplace.json').read_text())
+codex = json.loads((root / '.agents/plugins/marketplace.json').read_text())
+for catalog in (claude, codex):
+    names = [p['name'] for p in catalog['plugins']]
+    assert len(names) == len(set(names)), 'duplicate marketplace entry'
+    assert set(names) == plugins, 'marketplace omits or invents a plugin'
+for entry in claude['plugins']:
+    name = entry['name']
+    package = root / 'plugins' / name
+    cm = json.loads((package / '.claude-plugin/plugin.json').read_text())
+    xm = json.loads((package / '.codex-plugin/plugin.json').read_text())
+    for key in ('name', 'version', 'description'):
+        assert entry[key] == cm[key] == xm[key], f'{name}: inconsistent {key}'
+    assert (root / entry['source']).resolve() == package.resolve(), name
+    source = next(p['source'] for p in codex['plugins'] if p['name'] == name)
+    assert source['source'] == 'local', name
+    assert (root / source['path']).resolve() == package.resolve(), name
+    skills_dir = package / xm['skills']
+    assert (skills_dir / name / 'SKILL.md').is_file(), f'{name}: missing payload'
+    assert not (skills_dir / name).is_symlink(), f'{name}: symlinked plugin payload'
+PY
+}
+
 for name in every_skill_linked no_stray_links readme_installs_every_skill readme_adding_step \
-    skills_name_kiro_files; do
+    skills_name_kiro_files all_hosts_discover_same_skills marketplace_packages_agree; do
     failed_here=0
     echo "$name"
     "$name"

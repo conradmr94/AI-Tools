@@ -19,6 +19,8 @@ More to come as I need them.
 
 This repo doubles as a plugin marketplace for both Claude Code and Codex, and Kiro can link its skills straight from a clone. Each skill stands alone, so install only the ones you want.
 
+All three agents use the same skill files. The examples below use a macOS/Linux shell (or WSL) and require Git and the relevant agent. Configure Git access to this private repo before installing.
+
 **Claude Code**
 
 ```bash
@@ -31,6 +33,20 @@ claude plugin install critic@ai-tools
 claude plugin install ci-failure-triage@ai-tools
 ```
 
+To update, refresh the marketplace, then update each plugin you installed:
+
+```bash
+claude plugin marketplace update ai-tools
+claude plugin update plan@ai-tools
+claude plugin update explain-diff@ai-tools
+claude plugin update ship@ai-tools
+claude plugin update review@ai-tools
+claude plugin update critic@ai-tools
+claude plugin update ci-failure-triage@ai-tools
+```
+
+Restart Claude Code to apply updates.
+
 **Codex**
 
 ```bash
@@ -42,6 +58,20 @@ codex plugin add review@ai-tools
 codex plugin add critic@ai-tools
 codex plugin add ci-failure-triage@ai-tools
 ```
+
+To update, refresh the Git marketplace, then re-add each installed plugin to refresh its cached copy:
+
+```bash
+codex plugin marketplace upgrade ai-tools
+codex plugin add plan@ai-tools
+codex plugin add explain-diff@ai-tools
+codex plugin add ship@ai-tools
+codex plugin add review@ai-tools
+codex plugin add critic@ai-tools
+codex plugin add ci-failure-triage@ai-tools
+```
+
+Start a new Codex chat after updating. If your CLI has no `plugin` command, use the clone-and-link option below. See the [Codex plugin command reference](https://learn.chatgpt.com/docs/developer-commands).
 
 **Kiro**
 
@@ -58,17 +88,56 @@ ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.kiro/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.kiro/skills/ci-failure-triage
 ```
 
-To update them all, run `git -C ~/AI-Tools pull`. Custom Kiro agents load no skills unless they list them in `resources`, for example `skill://~/.kiro/skills/*/SKILL.md`.
+Keep the clone at that path: the links point to its files. If `~/AI-Tools` is already a clone of this repo, reuse it and skip `git clone`. If a link destination already exists, inspect it before replacing it.
+
+To update every linked skill:
+
+```bash
+git -C ~/AI-Tools pull --ff-only
+```
+
+Start a new Kiro session after updating. Create another link when you want to install a newly introduced skill. Custom Kiro agents need skill entries in their existing `resources` array:
+
+```json
+"resources": [
+  "skill://.kiro/skills/*/SKILL.md",
+  "skill://~/.kiro/skills/*/SKILL.md"
+]
+```
+
+See [Kiro's skill discovery and custom-agent instructions](https://kiro.dev/docs/skills/).
+
+**Codex without plugins (clone and link)**
+
+Use the same clone as above and link selected skills into Codex's user skill directory. Choose this route or the Codex plugin route to avoid duplicate skills.
+
+```bash
+mkdir -p ~/.agents/skills
+ln -s ~/AI-Tools/plugins/plan/skills/plan ~/.agents/skills/plan
+ln -s ~/AI-Tools/plugins/explain-diff/skills/explain-diff ~/.agents/skills/explain-diff
+ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.agents/skills/ship
+ln -s ~/AI-Tools/plugins/review/skills/review ~/.agents/skills/review
+ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.agents/skills/critic
+ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.agents/skills/ci-failure-triage
+```
+
+Update with `git -C ~/AI-Tools pull --ff-only`, then start a new chat. Codex supports [symlinked skills in `~/.agents/skills`](https://learn.chatgpt.com/docs/build-skills).
+
+**Using the skills**
+
+Ask for a skill by name, for example “Use explain-diff to walk me through this branch.” Codex also accepts `$explain-diff`; Claude plugin skills use names such as `/explain-diff:explain-diff`.
+
+For `critic` and independent reviews, enable your host's subagent capability. External reviews require the selected reviewer's CLI installed and signed in. `ship` requires an authenticated GitHub CLI (`gh`); CI triage needs access to the run's logs. Installing a skill does not grant additional tool permissions.
 
 (Repo's currently private — ping me for access.)
 
 ## Adding a new skill
 
 1. Drop it in `plugins/<name>/skills/<name>/SKILL.md`. Use real files, not symlinks: Codex skips symlinks when it installs a plugin.
-2. Symlink it into `.claude/skills/` so it also loads while working in this repo: `ln -s ../../plugins/<name>/skills/<name> .claude/skills/<name>`.
+2. Link it for local discovery in all three agents: `ln -s ../../plugins/<name>/skills/<name> .claude/skills/<name>`, `ln -s ../../plugins/<name>/skills/<name> .agents/skills/<name>`, and `ln -s ../../plugins/<name>/skills/<name> .kiro/skills/<name>`. Create these directories first if needed.
 3. Add a Claude Code manifest at `plugins/<name>/.claude-plugin/plugin.json` (`name`, `version`, `description`, `author`) and an entry in `.claude-plugin/marketplace.json` (`name`, `description`, `"source": "./plugins/<name>"`, `version`). Leave `strict` and `skills` out of the entry: with `strict: false` and a plugin.json, Claude Code refuses to load the plugin ("conflicting manifests"), and `skills/` is found without them.
-4. Add a Codex manifest at `plugins/<name>/.codex-plugin/plugin.json` (`"skills": "./skills"`) and an entry in `.agents/plugins/marketplace.json`.
-5. Link it for Kiro: `ln -s ../../plugins/<name>/skills/<name> .kiro/skills/<name>`, and add its install line to the Kiro section above.
-6. Update the table above.
+4. Add a Codex manifest at `plugins/<name>/.codex-plugin/plugin.json` (`"skills": "./skills"`) and an entry in `.agents/plugins/marketplace.json`. Keep the name, version and description consistent with the Claude manifest and marketplace entry. When a skill changes, bump both manifests and the Claude marketplace version together.
+5. Add its install and update commands above, including clone-and-link instructions.
+6. Update the table above, then run `bash tests/hosts.test.sh` and `bash plugins/review/tests/export-tree.test.sh`.
 
 No PR template, no ceremony — just useful skills, kept sharp.
