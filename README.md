@@ -131,6 +131,18 @@ For `critic` and independent reviews, enable your host's subagent capability. Ex
 
 (Repo's currently private — ping me for access.)
 
+## Updating marketplaces
+
+Refresh the marketplace catalog to discover new plugins and versions:
+
+| Provider | Refresh AI-Tools | Refresh all configured marketplaces |
+|---|---|---|
+| Claude Code | `claude plugin marketplace update ai-tools` | `claude plugin marketplace update` |
+| Codex | `codex plugin marketplace upgrade ai-tools` | `codex plugin marketplace upgrade` |
+| Kiro | `git -C ~/AI-Tools pull --ff-only` | Kiro uses the linked clone; it has no marketplace refresh command. |
+
+For Claude and Codex, follow the refresh with the installed-plugin update commands in the installation sections above. For Kiro and Codex's clone-and-link setup, pulling the clone updates the linked skills directly. Newly added skills still need to be installed or linked.
+
 ## Adding a new skill
 
 1. Drop it in `plugins/<name>/skills/<name>/SKILL.md`. Use real files, not symlinks: Codex skips symlinks when it installs a plugin.
