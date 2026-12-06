@@ -1,6 +1,6 @@
 # AI-Tools 🛠️
 
-My personal grab bag of [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex) and [Kiro](https://kiro.dev) skills — a living collection that grows whenever I build or find something worth keeping around.
+My personal grab bag of [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex), [Kiro](https://kiro.dev) and [OpenCode](https://opencode.ai) skills — a living collection that grows whenever I build or find something worth keeping around.
 
 ## What's in here
 
@@ -17,9 +17,9 @@ More to come as I need them.
 
 ## Installing
 
-This repo doubles as a plugin marketplace for both Claude Code and Codex, and Kiro can link its skills straight from a clone. Each skill stands alone, so install only the ones you want.
+This repo doubles as a plugin marketplace for both Claude Code and Codex, and Kiro and OpenCode can link its skills straight from a clone. Each skill stands alone, so install only the ones you want.
 
-All three agents use the same skill files. The examples below use a macOS/Linux shell (or WSL) and require Git and the relevant agent. Configure Git access to this private repo before installing.
+All four agents use the same skill files. The examples below use a macOS/Linux shell (or WSL) and require Git and the relevant agent. Configure Git access to this private repo before installing.
 
 **Claude Code**
 
@@ -107,6 +107,24 @@ Start a new Kiro session after updating. Create another link when you want to in
 
 See [Kiro's skill discovery and custom-agent instructions](https://kiro.dev/docs/skills/).
 
+**OpenCode**
+
+OpenCode has no skill marketplace (`opencode plugin` installs npm packages), so link the skills from the same clone as Kiro into OpenCode's global skill directory.
+
+```bash
+mkdir -p ~/.config/opencode/skills
+ln -s ~/AI-Tools/plugins/plan/skills/plan ~/.config/opencode/skills/plan
+ln -s ~/AI-Tools/plugins/explain-diff/skills/explain-diff ~/.config/opencode/skills/explain-diff
+ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.config/opencode/skills/ship
+ln -s ~/AI-Tools/plugins/review/skills/review ~/.config/opencode/skills/review
+ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.config/opencode/skills/critic
+ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.config/opencode/skills/ci-failure-triage
+```
+
+OpenCode also reads `~/.claude/skills` and `~/.agents/skills`. If you already linked skills into `~/.agents/skills` for Codex, OpenCode finds them there; don't link them again here. Skills installed through the Claude or Codex marketplaces live in those tools' caches, which OpenCode doesn't read.
+
+Update with `git -C ~/AI-Tools pull --ff-only`, then start a new OpenCode session. See [OpenCode's skill locations](https://opencode.ai/docs/skills).
+
 **Codex without plugins (clone and link)**
 
 Use the same clone as above and link selected skills into Codex's user skill directory. Choose this route or the Codex plugin route to avoid duplicate skills.
@@ -140,13 +158,14 @@ Refresh the marketplace catalog to discover new plugins and versions:
 | Claude Code | `claude plugin marketplace update ai-tools` | `claude plugin marketplace update` |
 | Codex | `codex plugin marketplace upgrade ai-tools` | `codex plugin marketplace upgrade` |
 | Kiro | `git -C ~/AI-Tools pull --ff-only` | Kiro uses the linked clone; it has no marketplace refresh command. |
+| OpenCode | `git -C ~/AI-Tools pull --ff-only` | OpenCode uses the linked clone; it has no skill marketplace. |
 
-For Claude and Codex, follow the refresh with the installed-plugin update commands in the installation sections above. For Kiro and Codex's clone-and-link setup, pulling the clone updates the linked skills directly. Newly added skills still need to be installed or linked.
+For Claude and Codex, follow the refresh with the installed-plugin update commands in the installation sections above. For Kiro, OpenCode and Codex's clone-and-link setup, pulling the clone updates the linked skills directly. Newly added skills still need to be installed or linked.
 
 ## Adding a new skill
 
 1. Drop it in `plugins/<name>/skills/<name>/SKILL.md`. Use real files, not symlinks: Codex skips symlinks when it installs a plugin.
-2. Link it for local discovery in all three agents: `ln -s ../../plugins/<name>/skills/<name> .claude/skills/<name>`, `ln -s ../../plugins/<name>/skills/<name> .agents/skills/<name>`, and `ln -s ../../plugins/<name>/skills/<name> .kiro/skills/<name>`. Create these directories first if needed.
+2. Link it for local discovery in all four agents: `ln -s ../../plugins/<name>/skills/<name> .claude/skills/<name>`, `ln -s ../../plugins/<name>/skills/<name> .agents/skills/<name>`, `ln -s ../../plugins/<name>/skills/<name> .kiro/skills/<name>`, and `ln -s ../../plugins/<name>/skills/<name> .opencode/skills/<name>`. Create these directories first if needed.
 3. Add a Claude Code manifest at `plugins/<name>/.claude-plugin/plugin.json` (`name`, `version`, `description`, `author`) and an entry in `.claude-plugin/marketplace.json` (`name`, `description`, `"source": "./plugins/<name>"`, `version`). Leave `strict` and `skills` out of the entry: with `strict: false` and a plugin.json, Claude Code refuses to load the plugin ("conflicting manifests"), and `skills/` is found without them.
 4. Add a Codex manifest at `plugins/<name>/.codex-plugin/plugin.json` (`"skills": "./skills"`) and an entry in `.agents/plugins/marketplace.json`. Keep the name, version and description consistent with the Claude manifest and marketplace entry. When a skill changes, bump both manifests and the Claude marketplace version together.
 5. Add its install and update commands above, including clone-and-link instructions.
