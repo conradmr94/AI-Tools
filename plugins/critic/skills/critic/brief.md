@@ -15,7 +15,7 @@ Ask these questions. Each comes from a failure seen in real projects.
 7. **The human in the loop.** Does the plan stop for the user where an agent could decide, verify or relay? The user should be needed only for a listed decision, a check that still fails after a set number of fix rounds, or an action with outside effects (installing, pushing, sending, a paid run the plan doesn't name).
 8. **Process versus risk.** Are specs, test suites, logs or reviews heavier than what a mistake here would cost?
 9. **Principles and safety.** Does anything conflict with the project's stated principles or standing rules, such as what may be committed, which tools to build on, how much to constrain the model, or who may change a file (a file's own header or the project's rules may say only the owner changes it)? Could an agent run somewhere it can change a real repository, credentials or an outside system?
-10. **Cost.** What will it spend in money and time, and is that proportionate to what it decides?
+10. **Cost.** What will it spend in time and agent work (sessions, turns, reruns), and is that proportionate to what it decides? Judge cost in time and work, not dollars: don't estimate dollar cost or ask the plan for one.
 11. **Product versus tooling.** Does the plan advance the project's stated product goal, or only the tooling around building it (planning, review, dispatch and other process work)? Tooling-only work needs a stated reason, such as a tool that is blocking product work.
 
 Report:
