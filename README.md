@@ -12,6 +12,7 @@ My personal grab bag of [Claude Code](https://claude.com/claude-code), [Codex](h
 | [`review`](plugins/review/skills/review/SKILL.md) | Has someone other than the author check a change: against its done-when when it has one, otherwise as an open review for bugs. The reviewer is a fresh subagent, the harness's own review, or Claude, Codex or Kiro run headless and read-only in a clean copy of the repo. Each finding is checked against the code and reported as confirmed or disputed. Fixes nothing. |
 | [`critic`](plugins/critic/skills/critic/SKILL.md) | Before a plan goes ahead (a new plan, a real eval run), a fresh subagent with the project's context but not the author's reasoning judges whether it's the right work: is the goal too big, does it need every task, can the measure actually detect the change, is anything generalized before its second use, does anything wait on time passing or stop for you needlessly. Applies the cuts and brings you only the disagreements. |
 | [`ci-failure-triage`](plugins/ci-failure-triage/skills/ci-failure-triage/SKILL.md) | Hand it a failed, stuck or slow CI run (often just the link): it names the root cause from the run's own logs, fixes it at the source and checks the fix the way the failing step runs, and ends with a rerun verdict and the reason. Never reruns blindly, weakens a check to get to green, or watches the next run unless asked. |
+| [`repeat-to-skill`](plugins/repeat-to-skill/skills/repeat-to-skill/SKILL.md) | Notices when you keep asking for the same kind of thing (the same steps, the same correction, the same kind of task) in this session and your past ones, and offers to make it a skill, or a line in your instruction file when it's really a standing rule. Checks whether an existing skill should have caught it first, raises it only between tasks, and writes nothing until you say yes. |
 
 More to come as I need them.
 
@@ -31,6 +32,7 @@ claude plugin install ship@ai-tools
 claude plugin install review@ai-tools
 claude plugin install critic@ai-tools
 claude plugin install ci-failure-triage@ai-tools
+claude plugin install repeat-to-skill@ai-tools
 ```
 
 To update, refresh the marketplace, then update each plugin you installed:
@@ -43,6 +45,7 @@ claude plugin update ship@ai-tools
 claude plugin update review@ai-tools
 claude plugin update critic@ai-tools
 claude plugin update ci-failure-triage@ai-tools
+claude plugin update repeat-to-skill@ai-tools
 ```
 
 Restart Claude Code to apply updates.
@@ -57,6 +60,7 @@ codex plugin add ship@ai-tools
 codex plugin add review@ai-tools
 codex plugin add critic@ai-tools
 codex plugin add ci-failure-triage@ai-tools
+codex plugin add repeat-to-skill@ai-tools
 ```
 
 To update, refresh the Git marketplace, then re-add each installed plugin to refresh its cached copy:
@@ -69,6 +73,7 @@ codex plugin add ship@ai-tools
 codex plugin add review@ai-tools
 codex plugin add critic@ai-tools
 codex plugin add ci-failure-triage@ai-tools
+codex plugin add repeat-to-skill@ai-tools
 ```
 
 Start a new Codex chat after updating. If your CLI has no `plugin` command, use the clone-and-link option below. See the [Codex plugin command reference](https://learn.chatgpt.com/docs/developer-commands).
@@ -86,6 +91,7 @@ ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.kiro/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.kiro/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.kiro/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.kiro/skills/ci-failure-triage
+ln -s ~/AI-Tools/plugins/repeat-to-skill/skills/repeat-to-skill ~/.kiro/skills/repeat-to-skill
 ```
 
 Keep the clone at that path: the links point to its files. If `~/AI-Tools` is already a clone of this repo, reuse it and skip `git clone`. If a link destination already exists, inspect it before replacing it.
@@ -119,6 +125,7 @@ ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.config/opencode/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.config/opencode/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.config/opencode/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.config/opencode/skills/ci-failure-triage
+ln -s ~/AI-Tools/plugins/repeat-to-skill/skills/repeat-to-skill ~/.config/opencode/skills/repeat-to-skill
 ```
 
 OpenCode also reads `~/.claude/skills` and `~/.agents/skills`. If you already linked skills into `~/.agents/skills` for Codex, OpenCode finds them there; don't link them again here. Skills installed through the Claude or Codex marketplaces live in those tools' caches, which OpenCode doesn't read.
@@ -137,6 +144,7 @@ ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.agents/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.agents/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.agents/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.agents/skills/ci-failure-triage
+ln -s ~/AI-Tools/plugins/repeat-to-skill/skills/repeat-to-skill ~/.agents/skills/repeat-to-skill
 ```
 
 Update with `git -C ~/AI-Tools pull --ff-only`, then start a new chat. Codex supports [symlinked skills in `~/.agents/skills`](https://learn.chatgpt.com/docs/build-skills).

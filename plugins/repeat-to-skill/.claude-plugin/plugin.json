@@ -1,0 +1,8 @@
+{
+  "name": "repeat-to-skill",
+  "version": "1.0.0",
+  "description": "Notices when you keep asking for the same kind of thing, in this session and your past ones, and proposes a skill or a standing rule that covers it. Checks what already exists first, and writes nothing until you say yes.",
+  "author": {
+    "name": "matt"
+  }
+}
