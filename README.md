@@ -34,26 +34,28 @@ All four agents use the same skill files. The examples below use a macOS/Linux s
 
 ```bash
 claude plugin marketplace add conradmr94/AI-Tools
-claude plugin install plan@ai-tools
-claude plugin install explain-diff@ai-tools
-claude plugin install ship@ai-tools
-claude plugin install review@ai-tools
-claude plugin install critic@ai-tools
-claude plugin install ci-failure-triage@ai-tools
-claude plugin install repeat-to-skill@ai-tools
+claude plugin install plan@ai-tools --scope user
+claude plugin install explain-diff@ai-tools --scope user
+claude plugin install ship@ai-tools --scope user
+claude plugin install review@ai-tools --scope user
+claude plugin install critic@ai-tools --scope user
+claude plugin install ci-failure-triage@ai-tools --scope user
+claude plugin install repeat-to-skill@ai-tools --scope user
 ```
+
+`--scope user` installs for you in every project. Use `--scope project` to share a plugin with everyone in a repository (saved in its `.claude/settings.json`), or `--scope local` for just you in one repository. Update with the same scope you installed with.
 
 To update, refresh the marketplace, then update each plugin you installed:
 
 ```bash
 claude plugin marketplace update ai-tools
-claude plugin update plan@ai-tools
-claude plugin update explain-diff@ai-tools
-claude plugin update ship@ai-tools
-claude plugin update review@ai-tools
-claude plugin update critic@ai-tools
-claude plugin update ci-failure-triage@ai-tools
-claude plugin update repeat-to-skill@ai-tools
+claude plugin update plan@ai-tools --scope user
+claude plugin update explain-diff@ai-tools --scope user
+claude plugin update ship@ai-tools --scope user
+claude plugin update review@ai-tools --scope user
+claude plugin update critic@ai-tools --scope user
+claude plugin update ci-failure-triage@ai-tools --scope user
+claude plugin update repeat-to-skill@ai-tools --scope user
 ```
 
 Restart Claude Code to apply updates.
