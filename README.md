@@ -20,6 +20,7 @@ My skills for [Claude Code](https://claude.com/claude-code), [Codex](https://dev
 | [`review`](plugins/review/skills/review/SKILL.md) | Has someone other than the author (a subagent, or Claude, Codex or Kiro headless) review a change, then confirms or disputes each finding against the code. |
 | [`critic`](plugins/critic/skills/critic/SKILL.md) | Before a plan runs, a fresh reviewer asks whether it's the right work in the smallest form, applies the cuts and brings you only the disagreements. |
 | [`ci-failure-triage`](plugins/ci-failure-triage/skills/ci-failure-triage/SKILL.md) | Give it a failed, stuck or slow CI run: it finds the cause in the logs, fixes it and says whether a rerun is needed. |
+| [`repeat-to-skill`](plugins/repeat-to-skill/skills/repeat-to-skill/SKILL.md) | Notices when you keep asking for the same kind of thing and offers to make it a skill, or a standing rule. Writes nothing until you say yes. |
 
 ## Installing
 
@@ -56,6 +57,7 @@ ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.kiro/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.kiro/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.kiro/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.kiro/skills/ci-failure-triage
+ln -s ~/AI-Tools/plugins/repeat-to-skill/skills/repeat-to-skill ~/.kiro/skills/repeat-to-skill
 ```
 
 To update: `git -C ~/AI-Tools pull --ff-only`, then start a new session. Custom Kiro agents also need `"skill://~/.kiro/skills/*/SKILL.md"` in their `resources` ([docs](https://kiro.dev/docs/skills/)).
@@ -72,6 +74,7 @@ ln -s ~/AI-Tools/plugins/ship/skills/ship ~/.config/opencode/skills/ship
 ln -s ~/AI-Tools/plugins/review/skills/review ~/.config/opencode/skills/review
 ln -s ~/AI-Tools/plugins/critic/skills/critic ~/.config/opencode/skills/critic
 ln -s ~/AI-Tools/plugins/ci-failure-triage/skills/ci-failure-triage ~/.config/opencode/skills/ci-failure-triage
+ln -s ~/AI-Tools/plugins/repeat-to-skill/skills/repeat-to-skill ~/.config/opencode/skills/repeat-to-skill
 ```
 
 OpenCode also reads `~/.agents/skills`, so skip this if you already linked them there for Codex. Update by pulling the clone.

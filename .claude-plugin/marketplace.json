@@ -41,6 +41,12 @@
       "description": "Finds why a CI run failed, stalled or ran slowly from its own logs, fixes the cause at the source and checks it the way the failing step runs, and gives a rerun verdict with the reason. Never reruns blindly or weakens a check to get to green.",
       "source": "./plugins/ci-failure-triage",
       "version": "1.0.0"
+    },
+    {
+      "name": "repeat-to-skill",
+      "description": "Notices when you keep asking for the same kind of thing, in this session and your past ones, and proposes a skill or a standing rule that covers it. Checks what already exists first, and writes nothing until you say yes.",
+      "source": "./plugins/repeat-to-skill",
+      "version": "1.0.0"
     }
   ]
 }
