@@ -5,26 +5,30 @@ description: Take a finished feature branch to an open pull request - check it i
 
 # Ship
 
-Take the current branch to an open pull request the user reviews and merges.
+The user wants the current branch in front of reviewers as a pull request they review and merge.
 
-Never merge a pull request or a branch, never force-push (`--force`, `--force-with-lease`, `-f`), never push the default branch, and never wait on or poll CI.
+## Ready means
 
-**Ready first.** Ready means all of these hold. If one doesn't, say what failed and offer the fix, but change nothing, push nothing and open nothing.
+All of these hold. Check every one that applies and report all that fail in one message, with the fix for each; then change nothing, push nothing and open nothing. Skip a check that depends on one that failed (there is no plan task to find for the default branch). Fetching and running the tests are fine; if the tree is dirty, say the tests ran on what is on disk.
 
-1. The branch is a feature branch, not the default branch (`origin/HEAD`, else `main`, else `master`). If it is the default branch, offer to create one.
-2. Nothing is uncommitted. If something is, name each file and ask whether to commit it, leave it out or discard it.
-3. The plan task that names this branch on its `Branch:` (or, in older projects, a `SPEC-*.md` in `docs/specs/` naming it) is finished: its done-when met, or every slice ticked.
-4. Its `Run:` command and the project's documented test command pass (from `CLAUDE.md`, `AGENTS.md`, `README.md` or a `test` script). Never guess an undocumented command. Name each failing test.
-5. The branch is not behind its copy on `origin`.
+- The branch is a feature branch, not the default branch (`origin/HEAD`, else `main`, else `master`). If it is the default branch, offer to create one.
+- Nothing is uncommitted. If something is, name each file and ask whether to commit it, leave it out or discard it.
+- The plan task that names this branch on its `Branch:` (or, in older projects, a `SPEC-*.md` in `docs/specs/` naming it) is finished: its done-when met, or every slice ticked.
+- Its `Run:` command and the project's documented test command pass (from `CLAUDE.md`, `AGENTS.md`, `README.md` or a `test` script), with each failing test named.
+- The branch is not behind its copy on `origin`.
 
-If the user says to ship anyway, open the PR as a draft with the failed check at the top of its body.
+## Done means
 
-**Base.** The default branch, unless this branch is stacked on an unmerged branch whose PR is still open; then that branch, and the body says to merge the parent first.
+When it is ready, or the user says to ship anyway:
 
-**The PR.** A short imperative title, and a short body under these `##` headings, leaving out empty ones: What, Why, Tests (commands run and results; the plan task's test ids with results, and what no test covers for the reviewer to check by hand), Deviations, Commits (one line each since the base), Merging (a stacked parent, or open PRs touching the same files). Take it from the plan task and the commits, and follow the user's rules for commits and PRs (`~/.claude/CLAUDE.md`, `~/.kiro/steering/`, the project's `CLAUDE.md` or `AGENTS.md`). No AI attribution. If the branch already has an open PR, update its body instead of opening a second.
+- **One open PR for this branch**, against the default branch, or against the parent branch when this one is stacked on an unmerged branch whose PR is still open (the body then says to merge the parent first). Shipped anyway, it is a draft with the failed checks at the top of its body. If the branch already had an open PR, its body is updated instead of a second one opened.
+- **A short imperative title and a short body** under these `##` headings, leaving out empty ones: What, Why, Tests (commands run and results; the plan task's test ids with results, and what no test covers for the reviewer to check by hand), Deviations, Commits (one line each since the base), Merging (a stacked parent, or open PRs touching the same files). It comes from the plan task and the commits, and follows the user's rules for commits and PRs (`~/.claude/CLAUDE.md`, `~/.kiro/steering/`, the project's `CLAUDE.md` or `AGENTS.md`). No AI attribution.
+- **Only this branch was pushed**, to `origin`, with its upstream set. If the push or `gh` fails, the user gets the reason in one line and the title and body ready to paste.
+- **The report** gives the PR link, each check with its result and the commands run, the base and why, and anything left for the user.
 
-Push only this branch, to `origin`, with its upstream set. If the push or `gh` fails, say why in one line and give the title and body ready to paste.
+## Never
 
-**Report:** the PR link, each check with its result and the commands run, the base and why, and anything left for the user.
-
-Don't give up because `git` or `gh` is blocked by something outside the repo, such as a sandbox stub, before looking for another install.
+- Merge a pull request or a branch, force-push (`--force`, `--force-with-lease`, `-f`), or push the default branch.
+- Wait on or poll CI.
+- Guess a test command the project doesn't document.
+- Give up because `git` or `gh` is blocked by something outside the repo, such as a sandbox stub, before looking for another install.
