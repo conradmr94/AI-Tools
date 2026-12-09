@@ -10,7 +10,7 @@
       "name": "plan",
       "description": "Plans the user approves once and agents then carry out to merge: a goal and how it is measured, the smallest tasks that reach it, with interfaces and tests-first for anything other work builds on, the decisions only the user can make, and a retrospective at close.",
       "source": "./plugins/plan",
-      "version": "1.5.0"
+      "version": "1.6.0"
     },
     {
       "name": "explain-diff",

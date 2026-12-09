@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, and when the user approves a plan (carry it out to merge without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
+description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close; work outside the plan's scope becomes an issue instead of being done. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, when out-of-scope work comes up during a plan, and when the user approves a plan (carry it out to merge without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
 ---
 
 # Plan
@@ -36,6 +36,16 @@ Whoever does a piece of work gets the outcome, not the steps: its done-when, its
 
 Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 
+## Work outside the plan is handled when
+
+A plan holds its scope. Work that comes up while it is open but that its goal doesn't need (a fix spotted in another component, a follow-up the user mentions, a stretch task the user defers) becomes an issue in the project's repository, opened without asking.
+
+- Each issue stands on its own: the problem, the evidence found, the proposed change, what it depends on, and a done-when. It names the plan it came from and links related issues.
+- No duplicates: when an open issue already covers the work, that issue is updated instead.
+- In a public repository, an issue carries nothing private: no names, real prompts, paths to private data or private project details.
+- A deferred stretch task is marked deferred in the plan with its issue's link.
+- The user gets each issue's link. Where the project has no issue tracker, the issue's text goes in the report instead.
+
 ## A plan is closed when
 
 The Retrospective is written (Shipped, Slipped, Changed mid-sprint, Changes next time), every unfinished task is carried into the next plan or its drop is explained, and lessons are moved into the project's own documents.
@@ -43,6 +53,7 @@ The Retrospective is written (Shipped, Slipped, Changed mid-sprint, Changes next
 ## Never
 
 - Push, or start another session: one session coordinates, the one that got the approval. A paid eval script the plan names is not a session.
+- Do work under this plan that its goal doesn't need.
 - Run work at the same time that touches the same files, or merge anything before what it depends on.
 - Commit an interface task's code before its tests, or weaken those tests to make the code pass. A test that turns out wrong goes to the user.
 - Change a goal or measure the user set. Put any disagreement in the report and keep working to it as written.
