@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that every skill in plugins/ is wired up for Claude, Codex and Kiro.
+# Tests that every skill in plugins/ is wired up for Claude, Codex, Kiro and OpenCode.
 #
 # Run: bash tests/hosts.test.sh
 set -u
@@ -17,8 +17,12 @@ skills() {
     find "$root/plugins" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort
 }
 
+readme_section() {
+    awk -v head="**$1**" '$0 == head { on = 1; next } /^(\*\*|## )/ { on = 0 } on' "$root/README.md"
+}
+
 kiro_section() {
-    awk '/^\*\*Kiro\*\*/ { on = 1; next } /^(\*\*|## )/ { on = 0 } on' "$root/README.md"
+    readme_section Kiro
 }
 
 every_skill_linked() {
@@ -53,8 +57,22 @@ readme_installs_every_skill() {
 }
 
 readme_adding_step() {
-    awk '/^## Adding a new skill/ { on = 1 } on' "$root/README.md" | grep -q '\.kiro/skills' ||
-        fail "Adding a new skill does not name .kiro/skills"
+    for dir in .kiro/skills .opencode/skills; do
+        awk '/^## Adding a new skill/ { on = 1 } on' "$root/README.md" | grep -qF "$dir" ||
+            fail "Adding a new skill does not name $dir"
+    done
+}
+
+readme_installs_opencode() {
+    section="$(readme_section OpenCode)"
+    [ -n "$section" ] || { fail "README has no OpenCode section"; return; }
+    for name in $(skills); do
+        line="ln -s ~/AI-Tools/plugins/$name/skills/$name ~/.config/opencode/skills/$name"
+        case "$section" in
+            *"$line"*) ;;
+            *) fail "no OpenCode install line: $name" ;;
+        esac
+    done
 }
 
 skills_name_kiro_files() {
@@ -65,7 +83,7 @@ skills_name_kiro_files() {
 }
 
 all_hosts_discover_same_skills() {
-    for host in .claude .agents .kiro; do
+    for host in .claude .agents .kiro .opencode; do
         for name in $(skills); do
             link="$root/$host/skills/$name"
             [ -L "$link" ] && [ -f "$link/SKILL.md" ] || fail "missing or broken: $host/skills/$name"
@@ -108,7 +126,7 @@ for entry in claude['plugins']:
 PY
 }
 
-for name in every_skill_linked no_stray_links readme_installs_every_skill readme_adding_step \
+for name in every_skill_linked no_stray_links readme_installs_every_skill readme_adding_step readme_installs_opencode \
     skills_name_kiro_files all_hosts_discover_same_skills marketplace_packages_agree; do
     failed_here=0
     echo "$name"

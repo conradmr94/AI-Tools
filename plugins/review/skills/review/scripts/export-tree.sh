@@ -51,7 +51,7 @@ fi
 
 find "$export_dir" -type l -delete
 # -iname because macOS treats .Claude as .claude.
-find "$export_dir" -mindepth 1 \( -iname .git -o -iname .claude -o -iname .codex -o -iname .kiro \
+find "$export_dir" -mindepth 1 \( -iname .git -o -iname .claude -o -iname .codex -o -iname .kiro -o -iname .opencode \
     -o -iname .agents -o -iname .mcp.json \) -prune -exec rm -rf {} +
 
 finished=yes

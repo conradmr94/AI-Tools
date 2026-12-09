@@ -1,0 +1,19 @@
+{
+  "name": "repeat-to-skill",
+  "version": "1.0.0",
+  "description": "Notices when you keep asking for the same kind of thing, in this session and your past ones, and proposes a skill or a standing rule that covers it. Checks what already exists first, and writes nothing until you say yes.",
+  "author": {
+    "name": "matt"
+  },
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Repeat to Skill",
+    "shortDescription": "Turns instructions you keep repeating into a skill or rule",
+    "developerName": "matt",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "What do I keep asking you to do?",
+      "Should this be a skill?"
+    ]
+  }
+}

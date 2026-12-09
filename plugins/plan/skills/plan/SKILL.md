@@ -5,42 +5,40 @@ description: Plans for a piece of work the user approves once - a goal and how i
 
 # Plan
 
+The user approves a piece of work once and then isn't needed again except for the decisions only they can make. A plan makes that safe: it says what will be true at the end, how anyone will know, and the least work that gets there.
+
 One file per plan: `docs/plans/PLAN-YYYY-MM-DD.md`, with `-2`, `-3` for a second or third that day, unless the project's agent instructions name another place. Older projects keep them in `docs/sprints/` as `SPRINT-*.md`; treat those as plans. Start from [plan-template.md](plan-template.md). The open plan is the newest one whose Retrospective is not filled in. Plans hold the work and its progress; decisions that shape the product live in the project's own documents, and what changed in the code goes in commits and pull requests.
 
 To set up plans in a project, create the folder, open the first plan, and add one line saying where plans live to the project's agent instructions (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex and Kiro).
 
-## Writing a plan
+## A plan is ready to approve when
 
-- The goal is the smallest observable outcome that moves the project's stated product goal forward. Work on tooling alone needs a stated reason.
-- Say how the goal is measured, and confirm the measure can detect the change. If none exists, building it is the first task. An eval of a component runs a control without it.
-- Every task is needed for the goal, in its smallest version. At most 5 must tasks and 2 open decisions; more means the goal is too big.
-- Done-whens can be checked when the work finishes. Anything that needs time to pass is monitoring, not a gate.
-- Before showing the plan to the user, run the critic skill on it if it is installed.
+- **The goal is the smallest observable outcome** that moves the project's stated product goal forward. Work on tooling alone gives its reason.
+- **It says how the goal is measured, and the measure can detect the change.** If none exists, building it is the first task. An eval of a component runs a control without it.
+- **Every task is needed for the goal**, in its smallest version. Usually that is no more than about 5 must tasks and 2 open decisions; more is a sign the goal bundles several outcomes, so split it into separate plans or cut tasks.
+- **Every done-when can be checked when the work finishes.** Anything that needs time to pass is monitoring, not a gate.
+- **Each task is one checkbox** with an id (`E1`, `P1`), an owner, a done-when someone else could check, and for agent tasks the branch and the files or folders it touches. Ids follow dependency order; work found mid-task that must come first is a sub-task (`E3.1`). The Parallel plan groups tasks into waves: tasks share a wave only if neither depends on the other and their files don't overlap.
+- **A task that changes something other work builds on** (a schema or record format, a storage layout, a shared API, a migration, a public route) also lists its interfaces as signatures, the tests that define done (one Given/when/then line each, with file and test name), the `Run:` command, and what no test covers. Those tests are committed before its code, because they are the contract other work relies on.
+- **Decisions list only choices the user must make that block a task**, each with options and a recommendation.
+- **The critic skill has judged it** before the user sees it, if it is installed (that skill says when a plan is small enough to skip).
 
-The user approves the plan once. That covers its tasks, and the tests of any interface task.
+The user's approval covers the plan's tasks and the tests of any interface task.
 
-## Tasks
+## A plan is carried out when
 
-- One checkbox each: an id (`E1`, `P1`), an owner, a done-when someone else could check, and for agent tasks the branch and the files or folders it touches.
-- A task that changes something other work builds on (a schema or record format, a storage layout, a shared API, a migration, a public route) also lists its interfaces as signatures, the tests that define done (one Given/when/then line each, with file and test name), the `Run:` command, and what no test covers. Its tests are committed before its code and never weakened to make the code pass; a test that turns out wrong goes to the user. Departures go under the task as `Deviations`.
-- Ids follow dependency order. Work found mid-task that must come first is a sub-task (`E3.1`).
-- Progress is appended to the task as dated `Status` or `Done` notes; the plan text stays as written.
-- Tasks run in parallel only if neither depends on the other and the files they touch do not overlap. The Parallel plan groups them into waves.
+The approval is the go-ahead: carry the agent-owned tasks out to merge without asking to start.
 
-## Carrying out a plan
+- Every ready task meets its done-when, was checked by someone other than its author (the review skill) before it reached the default branch, and is merged locally. How to split the work, and whether to check each task, a group of tasks or the whole plan at once, is your call.
+- Progress is appended to each task as dated `Status` or `Done` notes, and departures go under it as `Deviations`; the plan text stays as written. Decisions are marked resolved in place.
+- Each task is recorded in the plan, and the report gives a short result per task (how it was checked, fix rounds, merge commit) and any stops.
 
-The user's approval is the go-ahead for its agent-owned tasks: carry them out to merge without asking to start. Done means every ready task meets its done-when, was checked by someone other than its author (the review skill) before it reached the default branch, is merged locally, and is recorded in the plan, with a short report per task (how it was checked, fix rounds, merge commit) and any stops. How to split the work, and whether to check each task, a group of tasks or the whole plan at once, is your call.
+Whoever does a piece of work gets the outcome, not the steps: its done-when, its limits (including any time or budget the run really has), the plan it comes from, and what to report. A reviewer gets the change and its bar, not the author's reasoning.
 
-- One session coordinates: the one that got the approval. It never starts another session; a paid eval script the plan names is not a session.
-- Work that runs at the same time never touches the same files, and nothing merges before what it depends on.
-- Whoever does a piece of work gets the outcome, not the steps: its done-when, its limits, the plan it comes from, and what to report. A reviewer gets the change and its bar, not the author's reasoning.
-- Never push. Never change a goal or measure the user set; put any disagreement in the report and keep working to it as written.
-- Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
-- In a headless run, do not end your turn while subagents are still working.
+Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 
-## Work outside the plan
+## Work outside the plan is handled when
 
-A plan holds its scope. Work that comes up while it is open but that its goal doesn't need (a fix spotted in another component, a follow-up the user mentions, a stretch task the user defers) is not done under this plan: it becomes an issue in the project's repository, opened without asking. Done means:
+A plan holds its scope. Work that comes up while it is open but that its goal doesn't need (a fix spotted in another component, a follow-up the user mentions, a stretch task the user defers) becomes an issue in the project's repository, opened without asking.
 
 - Each issue stands on its own: the problem, the evidence found, the proposed change, what it depends on, and a done-when. It names the plan it came from and links related issues.
 - No duplicates: when an open issue already covers the work, that issue is updated instead.
@@ -48,10 +46,15 @@ A plan holds its scope. Work that comes up while it is open but that its goal do
 - A deferred stretch task is marked deferred in the plan with its issue's link.
 - The user gets each issue's link. Where the project has no issue tracker, the issue's text goes in the report instead.
 
-## Decisions
+## A plan is closed when
 
-List only choices the user must make that block a task, each with options and a recommendation. Mark them resolved in place.
+The Retrospective is written (Shipped, Slipped, Changed mid-sprint, Changes next time), every unfinished task is carried into the next plan or its drop is explained, and lessons are moved into the project's own documents.
 
-## Closing a plan
+## Never
 
-Write the Retrospective: Shipped, Slipped, Changed mid-sprint, Changes next time. Carry every unfinished task into the next plan, or say why it was dropped. Move lessons into the project's own documents.
+- Push, or start another session: one session coordinates, the one that got the approval. A paid eval script the plan names is not a session.
+- Do work under this plan that its goal doesn't need.
+- Run work at the same time that touches the same files, or merge anything before what it depends on.
+- Commit an interface task's code before its tests, or weaken those tests to make the code pass. A test that turns out wrong goes to the user.
+- Change a goal or measure the user set. Put any disagreement in the report and keep working to it as written.
+- End your turn in a headless run while subagents are still working.
