@@ -10,7 +10,7 @@
       "name": "plan",
       "description": "Plans the user approves once and agents then carry out to merge: a goal and how it is measured, the smallest tasks that reach it, with interfaces and tests-first for anything other work builds on, the decisions only the user can make, and a retrospective at close.",
       "source": "./plugins/plan",
-      "version": "1.4.0"
+      "version": "1.5.0"
     },
     {
       "name": "explain-diff",
@@ -22,19 +22,19 @@
       "name": "ship",
       "description": "Takes a finished feature branch to an open pull request: checks it is ready, writes the PR description from the plan task and commits, pushes the branch and opens the PR. Never merges or force-pushes.",
       "source": "./plugins/ship",
-      "version": "2.0.1"
+      "version": "2.1.0"
     },
     {
       "name": "review",
       "description": "Has someone other than the author check a change, against its done-when or as an open review: a fresh subagent, the harness's own review, or Claude, Codex or Kiro run headless and read-only. Each finding is checked against the code and reported as confirmed or disputed.",
       "source": "./plugins/review",
-      "version": "2.1.1"
+      "version": "2.1.2"
     },
     {
       "name": "critic",
       "description": "Has a fresh subagent judge whether a plan is the right work before it goes ahead: goal size, necessity, whether the measure can detect the change, premature generalization, waiting gates, needless stops for the user, process versus risk, principles and cost.",
       "source": "./plugins/critic",
-      "version": "1.4.3"
+      "version": "1.5.0"
     },
     {
       "name": "ci-failure-triage",
