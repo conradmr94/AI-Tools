@@ -1,11 +1,11 @@
 ---
 name: plan
-description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close; work outside the plan's scope becomes an issue instead of being done. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, when out-of-scope work comes up during a plan, and when the user approves a plan (carry it out to merge without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
+description: Plans for a piece of work the user approves once - a goal and how it is measured, the smallest tasks that reach it (with interfaces and tests for any task that changes something other work builds on), the decisions only the user can make, and a retrospective at close; work outside the plan's scope becomes an issue instead of being done. Use when the user asks to plan, scope or spec work, open or close a plan or sprint, or add a task or decision, when out-of-scope work comes up during a plan, and when the user approves a plan (carry it out to open pull requests without asking). Also use without being asked - check the open plan before dev work, and update it as tasks finish.
 ---
 
 # Plan
 
-The user approves a piece of work once and then isn't needed again except for the decisions only they can make. A plan makes that safe: it says what will be true at the end, how anyone will know, and the least work that gets there.
+The user approves a piece of work once and then isn't needed again except for the decisions only they can make and merging each task's pull request, which is their approval of that task. A plan makes that safe: it says what will be true at the end, how anyone will know, and the least work that gets there.
 
 One file per plan: `docs/plans/PLAN-YYYY-MM-DD.md`, with `-2`, `-3` for a second or third that day, unless the project's agent instructions name another place. Older projects keep them in `docs/sprints/` as `SPRINT-*.md`; treat those as plans. Start from [plan-template.md](plan-template.md). The open plan is the newest one whose Retrospective is not filled in. Plans hold the work and its progress; decisions that shape the product live in the project's own documents, and what changed in the code goes in commits and pull requests.
 
@@ -26,15 +26,17 @@ The user's approval covers the plan's tasks and the tests of any interface task.
 
 ## A plan is carried out when
 
-The approval is the go-ahead: carry the agent-owned tasks out to merge without asking to start.
+The approval is the go-ahead: carry the agent-owned tasks through to open pull requests without asking to start. The user merges them; a merge is their approval of that task.
 
-- Every ready task meets its done-when, was checked by someone other than its author (the review skill) before it reached the default branch, and is merged locally. How to split the work, and whether to check each task, a group of tasks or the whole plan at once, is your call.
-- Progress is appended to each task as dated `Status` or `Done` notes, and departures go under it as `Deviations`; the plan text stays as written. Decisions are marked resolved in place.
-- Each task is recorded in the plan, and the report gives a short result per task (how it was checked, fix rounds, merge commit) and any stops.
+- Every ready task meets its done-when, was checked by someone other than its author (the review skill) before its pull request was opened, and is in one open pull request from its own branch (the ship skill). How to split the work, and whether to check each task, a group of tasks or the whole plan at once, is your call.
+- A task whose dependency isn't merged yet branches from that task's branch, and its pull request is stacked on that task's. A task with two or more unmerged dependencies waits, and the report says so, until at most one is unmerged. Once a parent is merged, whoever next works on the plan retargets the stacked pull request to the default branch and updates its branch from the default branch without rebasing.
+- The plan file changes only on its own branch, in one pull request for the plan opened at approval, never in a task's branch, so task pull requests don't conflict over it. Update it in its own worktree and push each update; if that pull request was merged, the next update opens a new one. While the plan isn't on the default branch yet, give ship the task's done-when and tests.
+- Progress is appended to each task as dated `Status` notes, one linking its pull request, and departures go under it as `Deviations`; the plan text stays as written. A task is `Done` once its pull request is merged, which whoever next reads the plan records. Decisions are marked resolved in place.
+- The report gives a short result per task (how it was checked, fix rounds, pull request link) and any stops.
 
 Whoever does a piece of work gets the outcome, not the steps: its done-when, its limits (including any time or budget the run really has), the plan it comes from, and what to report. A reviewer gets the change and its bar, not the author's reasoning.
 
-Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, sending, pushing the default branch, force-pushing, or a paid run the plan doesn't name. Pushing a feature branch and opening its pull request is not a stop: the user's merge of the PR is their approval. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
+Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, a pull request that can't be opened (ship says why) or was closed unmerged, or an action with outside effects: installing, sending, or a paid run the plan doesn't name. Pushing a feature branch and opening its pull request is not a stop: the user's merge is their approval. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 
 ## Work outside the plan is handled when
 
@@ -55,7 +57,7 @@ The Retrospective is written (Shipped, Slipped, Changed mid-sprint, Changes next
 - Push the default branch, force-push or merge a pull request.
 - Start another session: one session coordinates, the one that got the approval. A paid eval script the plan names is not a session.
 - Do work under this plan that its goal doesn't need.
-- Run work at the same time that touches the same files, or merge anything before what it depends on.
+- Run work at the same time that touches the same files.
 - Commit an interface task's code before its tests, or weaken those tests to make the code pass. A test that turns out wrong goes to the user.
 - Change a goal or measure the user set. Put any disagreement in the report and keep working to it as written.
 - End your turn in a headless run while subagents are still working.
