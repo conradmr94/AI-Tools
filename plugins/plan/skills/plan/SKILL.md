@@ -34,7 +34,7 @@ The approval is the go-ahead: carry the agent-owned tasks out to merge without a
 
 Whoever does a piece of work gets the outcome, not the steps: its done-when, its limits (including any time or budget the run really has), the plan it comes from, and what to report. A reviewer gets the change and its bar, not the author's reasoning.
 
-Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, pushing, sending, or a paid run the plan doesn't name. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
+Stop for the user only for a listed open decision, a check that still fails after 2 fix rounds, or an action with outside effects: installing, sending, pushing the default branch, force-pushing, or a paid run the plan doesn't name. Pushing a feature branch and opening its pull request is not a stop: the user's merge of the PR is their approval. A stop holds back only that task and the tasks that depend on it. With no user present, put the stop in the report and finish the rest.
 
 ## Work outside the plan is handled when
 
@@ -52,7 +52,8 @@ The Retrospective is written (Shipped, Slipped, Changed mid-sprint, Changes next
 
 ## Never
 
-- Push, or start another session: one session coordinates, the one that got the approval. A paid eval script the plan names is not a session.
+- Push the default branch, force-push or merge a pull request.
+- Start another session: one session coordinates, the one that got the approval. A paid eval script the plan names is not a session.
 - Do work under this plan that its goal doesn't need.
 - Run work at the same time that touches the same files, or merge anything before what it depends on.
 - Commit an interface task's code before its tests, or weaken those tests to make the code pass. A test that turns out wrong goes to the user.
