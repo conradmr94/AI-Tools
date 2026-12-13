@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Take a finished feature branch to an open pull request - check it is ready (feature branch, clean tree, its plan task done, tests passing, not behind its remote), write the PR title and description from the plan task and commits, push the branch and open the PR with gh. Never merges, force-pushes or pushes the default branch; when the work is not ready it says why and stops. Use when the user says "ship this", "ship it", "open a PR", "open a pull request", "make a PR for this branch" or "send this for review".
+description: Take a finished feature branch to an open pull request - check it is ready (feature branch, clean tree, its plan task's done-when met, tests passing, not behind its remote), write the PR title and description from the plan task and commits, push the branch and open the PR with gh. Never merges, force-pushes or pushes the default branch; when the work is not ready it says why and stops. Use when the user says "ship this", "ship it", "open a PR", "open a pull request", "make a PR for this branch" or "send this for review".
 ---
 
 # Ship
@@ -28,7 +28,7 @@ When it is ready, or the user says to ship anyway:
 
 ## Never
 
-- Merge a pull request or a branch, force-push (`--force`, `--force-with-lease`, `-f`), or push the default branch.
+- Merge a pull request, merge a branch into the default branch, force-push (`--force`, `--force-with-lease`, `-f`), or push the default branch.
 - Wait on or poll CI.
 - Guess a test command the project doesn't document.
 - Give up because `git` or `gh` is blocked by something outside the repo, such as a sandbox stub, before looking for another install.
